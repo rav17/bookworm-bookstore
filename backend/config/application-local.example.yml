@@ -1,0 +1,14 @@
+# Local development settings (FR-003, research R-09). Every value here is a placeholder.
+#
+# Copy this file to application-local.yml in this folder and start with the "local" profile:
+#   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+#
+# application-local.yml is ignored by git and must never be committed, and a real credential
+# must never be written into this example. The normal way to supply these values is the
+# BOOKWORM_DB_URL, BOOKWORM_DB_USER and BOOKWORM_DB_PASSWORD environment variables; this file
+# is only a convenience for a developer machine.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bookworm?connectTimeout=3&tcpKeepAlive=true
+    username: bookworm_app
+    password: CHANGE_ME

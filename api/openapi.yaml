@@ -1,0 +1,217 @@
+openapi: 3.1.0
+info:
+  title: Book Worm API
+  version: 0.1.0
+  description: |
+    Backend API for the Book Worm e-bookstore. This is the source of truth for the
+    service: controllers implement interfaces generated from this file, and the build
+    fails when the implementation drifts from it.
+
+    All errors use RFC 9457 `application/problem+json` with a stable `code` and a
+    `correlationId`. Every response carries an `X-Correlation-Id` header. A client may
+    send its own `X-Correlation-Id` (8-64 characters of `A-Z a-z 0-9 . _ -`); any other
+    value is replaced by a generated one, so the header is intentionally not declared as
+    a request parameter.
+
+    Access is deny-by-default: an operation is public only when it declares
+    `security: []`.
+
+    Constraint for authors: keep to the OpenAPI 3.0-compatible subset (no type arrays,
+    `webhooks`, `$ref` siblings, `oneOf`/`anyOf`, callbacks) until the code generator's
+    OpenAPI 3.1 support is confirmed (research.md spike S-1).
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Platform
+    description: Service-level operations that are not part of a business area.
+paths:
+  /api/v1/health:
+    get:
+      tags:
+        - Platform
+      operationId: getHealth
+      summary: Report whether the service and its database are ready
+      description: |
+        Public. Returns 200 only when the database is reachable. The result may be up to a
+        few seconds old (cached). No versions, hostnames or driver messages are exposed.
+      security: []
+      responses:
+        '200':
+          description: The service and its database are ready.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+components:
+  headers:
+    CorrelationId:
+      description: Identifier of this request; quote it when reporting a problem.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9._-]{8,64}$
+  schemas:
+    HealthStatus:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - UP
+    ErrorCode:
+      type: string
+      description: Stable machine-readable error code. Codes are never renamed or reused.
+      enum:
+        - AUTHENTICATION_REQUIRED
+        - ACCESS_DENIED
+        - VALIDATION_FAILED
+        - MALFORMED_REQUEST
+        - UNSUPPORTED_MEDIA_TYPE
+        - METHOD_NOT_ALLOWED
+        - NOT_FOUND
+        - PAYLOAD_TOO_LARGE
+        - SERVICE_UNAVAILABLE
+        - INTERNAL_ERROR
+        - NOT_ACCEPTABLE
+        - REQUEST_TIMEOUT
+        - TOO_MANY_REQUESTS
+    FieldError:
+      type: object
+      required:
+        - field
+        - reason
+      properties:
+        field:
+          type: string
+          description: Name of the offending property. The rejected value is never returned.
+        reason:
+          type: string
+    Problem:
+      type: object
+      description: RFC 9457 problem details with Book Worm extension members.
+      required:
+        - type
+        - title
+        - status
+        - code
+        - correlationId
+      properties:
+        type:
+          type: string
+          description: URI reference identifying the problem type; `about:blank` for now.
+          default: about:blank
+        title:
+          type: string
+          description: Short fixed summary for this code.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          description: Safe, human-readable explanation. Never a stack trace, class name,
+            SQL or configuration value.
+        instance:
+          type: string
+          description: Request path.
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        correlationId:
+          type: string
+          pattern: ^[A-Za-z0-9._-]{8,64}$
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+  responses:
+    BadRequest:
+      description: The request is malformed or fails validation.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Authentication is required.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The caller is authenticated but not permitted.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The resource does not exist.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    MethodNotAllowed:
+      description: The HTTP method is not supported for this path.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: The request body exceeds the configured limit.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: The request content type is not supported.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: A dependency (the database) is not reachable.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: Unexpected failure. The body contains no internal detail; use the
+        correlation id to find the log entry.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

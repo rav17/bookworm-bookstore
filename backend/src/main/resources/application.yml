@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: bookworm-backend
+  datasource:
+    url: ${BOOKWORM_DB_URL}
+    username: ${BOOKWORM_DB_USER}
+    password: ${BOOKWORM_DB_PASSWORD}
+    hikari:
+      connection-timeout: 3000
+      validation-timeout: 2000
+      keepalive-time: 30000
+  flyway:
+    user: ${BOOKWORM_DB_MIGRATION_USER:${BOOKWORM_DB_USER}}
+    password: ${BOOKWORM_DB_MIGRATION_PASSWORD:${BOOKWORM_DB_PASSWORD}}
+    clean-disabled: true
+    validate-on-migrate: true
+    ignore-migration-patterns: []
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  web:
+    resources:
+      add-mappings: false
+    # Boot 4 moved these from server.error.*; the old keys are deprecated at error level.
+    error:
+      whitelabel:
+        enabled: false
+      include-message: never
+      include-binding-errors: never
+      include-stacktrace: never
+      include-exception: false
+
+# Filled in by Maven from the pom (the Boot parent filters application*.yml with @...@), so the
+# webjar folder served under /docs cannot drift from the dependency.
+swagger-ui:
+  version: "@swagger-ui.version@"
+
+server:
+  server-header: ""
+  max-http-request-header-size: 8KB
+
+logging:
+  structured:
+    format:
+      console: ecs

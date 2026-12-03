@@ -1,0 +1,168 @@
+# Book Worm Backend Runbook (F-001 Platform Foundation)
+
+How to configure, start, check and troubleshoot the backend, and how to add a feature area (FR-020). It is built from the feature's [quickstart and validation guide](../specs/001-platform-foundation/quickstart.md); the evidence for every "observed" line below is in the verification table of [tasks.md](../specs/001-platform-foundation/tasks.md).
+
+> **Verification status (2026-12-02).** Observed: T026/T031 PostgreSQL 18.7 container tests; T037 no-override startup, health, database stop/restart, missing-URL, wrong-password redaction and port-conflict checks; T043's stopped-runtime guard failure and recovery; T073-T078 database-backed migration, checksum, Hibernate schema-validation, failed-migration and manual quickstart checks; missing-settings/refused-connection starts; T055 browser rendering; module guards; the Enforcer's Java-version message; and T089's first healthy response in 71.850 s from a clean copy with a cold Maven repository (SC-001 met). T073-T078 used isolated disposable databases; the pre-existing PostgreSQL 15 container was left untouched. T037's disposable database and original service were cleaned up. T078 used a new loopback-only PostgreSQL 18.7 container database named `bookworm`; the existing `bookstore-postgres` container and any pre-existing database were not changed. The application sets its process timezone to UTC before Spring starts, and the documented command passed without `JAVA_TOOL_OPTIONS`. The Podman API forwarder repair, Ryuk cleanup and Surefire UTC setting are recorded in [tasks.md](../specs/001-platform-foundation/tasks.md). **Not yet observed:** behavior against an unresponsive (black-holed) database address; section 6 distinguishes that from the tested connection-refused case.
+
+All commands are Windows PowerShell, run from `backend/` unless stated otherwise.
+
+## 1. Prerequisites
+
+| Need | Version | Used for |
+|---|---|---|
+| JDK | 25 (Temurin) | building and running; Enforcer requires at least 25 (`[25,)`); only Java 25 has been verified here |
+| Maven | none to install: use the committed wrapper `mvnw.cmd` (Maven 3.9.16) | every build command |
+| PostgreSQL | 18 | running the service |
+| Podman | current release, with a started machine | database-backed tests (Testcontainers) |
+| gitleaks | 8.30.1 (optional) | the secret scan in section 8 |
+
+If `java` is not on `PATH` in a new shell, set `JAVA_HOME` for the session before running the wrapper, for example `$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot'`.
+
+## 2. Configure
+
+Settings come from environment variables; no credential is stored in the repository.
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `BOOKWORM_DB_URL` | yes | JDBC URL, for example `jdbc:postgresql://localhost:5432/bookworm?connectTimeout=3&tcpKeepAlive=true`. `connectTimeout=3` bounds a connection attempt, not total start-up time; `tcpKeepAlive=true` enables operating-system TCP keepalive, not a 30-second failure-detection guarantee |
+| `BOOKWORM_DB_USER` | yes | the application role, for example `bookworm_app` |
+| `BOOKWORM_DB_PASSWORD` | yes | that role's password; never printed by the service |
+| `BOOKWORM_DB_MIGRATION_USER`, `BOOKWORM_DB_MIGRATION_PASSWORD` | no | a separate role for Flyway migrations; when unset, Flyway uses the application role |
+| `SERVER_PORT` | no | HTTP port, default 8080 |
+
+```powershell
+$env:BOOKWORM_DB_URL      = 'jdbc:postgresql://localhost:5432/bookworm?connectTimeout=3&tcpKeepAlive=true'
+$env:BOOKWORM_DB_USER     = 'bookworm_app'
+$env:BOOKWORM_DB_PASSWORD = '<your local password>'
+```
+
+Variables set this way last only for the current PowerShell session.
+
+Non-secret settings (`app.*`, validated at start-up; an invalid value stops the service and names the property):
+
+| Property | Default | Rule |
+|---|---|---|
+| `app.cors.allowed-origins` | empty (no cross-origin access) | plain origins such as `http://localhost:5173`; no wildcard, path or trailing slash |
+| `app.http.max-body-bytes` | `1048576` (1 MiB) | positive; larger JSON bodies get `413 PAYLOAD_TOO_LARGE` |
+| `app.health.cache-ttl` | `2s` | above zero and at most `10s`; the health probe hits the database at most once per interval |
+
+**Local profile.** `local` turns on the API documentation at `/docs/index.html`; there is no separate docs switch. No local file is needed for the environment-variable setup above. If you copy [application-local.example.yml](../backend/config/application-local.example.yml) to `config/application-local.yml`, remove its `spring.datasource` entries to keep using that setup, or replace their literal values with `${BOOKWORM_DB_URL}`, `${BOOKWORM_DB_USER}` and `${BOOKWORM_DB_PASSWORD}` respectively. The example's literal datasource values otherwise override the placeholders in the packaged configuration, while Flyway still reads the environment variables. The copy is git-ignored and must never be committed; the example must never hold a real credential.
+
+**Database (once).** Create the database `bookworm` and a role `bookworm_app` with `LOGIN` and your own password; the role owns the database for now.
+
+## 3. Start
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+The quotes are required in PowerShell. After logging configuration loads, logs are structured JSON (ECS) on the console. Early start-up failures can be plain text, as observed for missing settings. The application sets the process timezone to UTC before `SpringApplication.run`; T037 confirmed that this command starts with only the three database variables and no JVM override, applies Flyway `V1`, and returns health 200. T089 measured the first `HTTP 200` health response in 71.850 s from a clean copy with a cold Maven repository, including dependency resolution; PostgreSQL 18.7 was loopback-bound on port 55432 for that run.
+
+## 4. Check a running service
+
+T037 manually checked no-override startup, health and database recovery against a disposable PostgreSQL 18.7 container. T055 verified that Swagger UI renders under the `local` profile; without it, the docs URL returns 401.
+
+| Check | Command | Expected | Automated coverage today |
+|---|---|---|---|
+| Health | `curl.exe -i http://localhost:8080/api/v1/health` | `200`, body `{"status":"UP"}`, an `X-Correlation-Id` header, no `Server` header | `HealthControllerTest`, `HealthServiceTest`, T031; manually observed in T037 with UTC JVM override |
+| Deny by default | `curl.exe -i http://localhost:8080/api/v1/anything` | `401`, `application/problem+json`, `code` `AUTHENTICATION_REQUIRED`, a `correlationId` | `SecurityDenyByDefaultTest` |
+| Own correlation id | `curl.exe -i -H "X-Correlation-Id: demo-12345678" http://localhost:8080/api/v1/health` | the response carries `demo-12345678`; an invalid value is replaced by a generated one | `CorrelationIdFilterTest` |
+| Docs (local only) | open `http://localhost:8080/docs/index.html` | with `local`: Swagger UI lists `GET /api/v1/health`; without it: `401` | `DocsExposureTest`; T055 browser check passed |
+| Database loss | stop PostgreSQL, poll health, start it again | `503` `SERVICE_UNAVAILABLE` within 30 s; `200` again without restarting the service | T031 and T037 pass; T037 observed 3,301 ms to 503 and 1,191 ms to 200 after PostgreSQL restart, with the same application PID |
+
+## 5. Build and test with one command
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+Exit code 0 means the checks currently wired into the build passed, subject to any reported skips; it does not prove the still-pending checks below. A non-zero result names the failing step. Observed on 2026-12-02: `BUILD SUCCESS`, 30 test classes, 248 tests, 0 failures, 0 errors, 1 skipped (the anonymous sweep, which has nothing to check until a non-public endpoint exists). The build also runs the Enforcer (Java, Maven, plugin versions, dependency convergence, a ban on in-memory databases), contract generation and the module guards.
+
+T085 now includes the `PostgresHarnessSmokeTest`: two full `clean verify` runs passed in 85.721 s and 65.927 s, each with 263 tests, 0 failures/errors and the two approved intentional skips for the protected-operation sweeps (there are no protected operations in F-001). The user approved allowing exactly these skips. T086's seven full-build fault-injection cases also failed for their expected reasons; secret/dependency scans and other remaining acceptance checks are tracked separately in [tasks.md](../specs/001-platform-foundation/tasks.md).
+
+Focused module-boundary check, no container needed:
+
+```powershell
+.\mvnw.cmd test "-Dtest=ModuleBoundaryTest,ArchitectureRulesTest,GuardMetaTest"
+```
+
+## 6. Troubleshooting
+
+| Symptom | Cause | Action |
+|---|---|---|
+| Start-up stops with `Application run failed` and `java.lang.IllegalStateException: Required settings are missing or blank: BOOKWORM_DB_URL, BOOKWORM_DB_USER, BOOKWORM_DB_PASSWORD. Provide them as environment variables; values are never printed.` (observed 2026-12-02; only the missing names are listed) | one or more `BOOKWORM_DB_*` variables are not set in this session, or are blank | set them (section 2); a new PowerShell window starts without them |
+| Start-up stops with `Application run failed`; the log's error text contains `Unable to obtain connection from database: Connection to localhost:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.` and `SQL State  : 08001` (observed 2026-12-02 with nothing listening on 5432; the password did not appear anywhere in the output) | PostgreSQL is not running, or the host or port in `BOOKWORM_DB_URL` is wrong | start PostgreSQL or correct the URL. `connectTimeout=3` limits a connection attempt; retries and other start-up work can take longer. An unresponsive host has not yet been tested |
+| Start-up fails with `password authentication failed` (observed 2026-12-02, T037; generated sentinel was absent from the log) | wrong `BOOKWORM_DB_USER` or `BOOKWORM_DB_PASSWORD` | check the role and password without pasting either into shared logs |
+| Flyway migration failure: `Migration of schema "public" to version "2 - failing fixture" failed! Changes successfully rolled back.` and `Failed to execute script V2__failing_fixture.sql` (observed with the disposable PostgreSQL database in T076); checksum mismatch: `Migration checksum mismatch for migration version 1` (observed in T074 and manually against the isolated scratch database in T078; startup exited 1) | a migration SQL statement failed, or an applied migration file was changed | inspect `flyway_schema_history` before recovery. Correct a failed migration that has not been applied elsewhere and retry; if it was applied in any environment, add a forward migration instead. Never edit an applied migration or use `clean()` to recover. Recreate only a disposable scratch database |
+| Start-up reports `Web server failed to start. Port 8080 was already in use.` (observed 2026-12-02, T037) | another process holds the port | stop it, or set `SERVER_PORT` |
+| With Podman stopped, a database-backed test fails with `No container runtime is reachable, so database-backed tests cannot run (they are failed, never skipped). Install Podman if it is missing, then run 'podman machine start' and re-run the build.` (observed 2026-12-02, T043; the build failed rather than skipping these tests, and the follow-up passed after `podman machine start`) | Podman is absent/stopped, or its Docker-compatible API cannot be reached even though CLI access works | check `podman info`, `podman machine inspect` and a direct connection to `npipe:////./pipe/docker_engine`; do not treat startup logs alone as proof of readiness, or disable the guard |
+| Podman CLI works, but Testcontainers cannot connect to either Windows API pipe | Windows API forwarding failed. On this machine, restart events showed an AF_UNIX bind conflict on `podman-machine-default-api.sock`; a verified targeted removal and one restart restored both pipes | if the same bind conflict recurs, verify the exact AF_UNIX endpoint and confirm no containers are running; obtain approval before removing only that endpoint and restarting the machine. Do not expose an unauthenticated network socket or repeatedly restart a shared machine |
+| PostgreSQL reports an invalid timezone during a test connection | tests launched outside the normal Maven Surefire configuration may inherit a host timezone alias | run tests through Maven Surefire, which sets `-Duser.timezone=UTC`; the application entry point also sets UTC before Spring starts |
+| The build stops in the Enforcer with `... is version 25.0.5-1 which is not in the allowed range ...` (observed in a negative control with the range set to `[26,)`) | the JDK on `PATH`/`JAVA_HOME` is not the required version | run `java -version` and select JDK 25 |
+| `java -version` prints in red | Java writes its version to stderr | harmless; read the text |
+| `401` on `/docs/index.html` | the `local` profile is not active | start with `"-Dspring-boot.run.profiles=local"` |
+| `400` with an HTML page `HTTP Status 400 – Bad Request` and no `X-Correlation-Id` (observed) | Tomcat rejected the request before the application saw it: headers over 8 KB or a malformed request line. Accepted exception to FR-011; the page names no server or version | fix the client. Application-handled errors, including firewall rejections and servlet error dispatches, use `application/problem+json` |
+| `ModuleBoundaryTest` fails with `Violations - Module 'store' depends on non-exposed type com.bookworm.member.internal.MemberSecret within module 'member'!` (observed in a deliberate violation) | code in one area uses a type inside another area's sub-package | use the other area's root-package API, or move the type into that root package if it is meant to be shared |
+| `ArchitectureRulesTest` fails with a rule that `was violated (1 times)` (observed in a deliberate `Instant.now()` call); the rule text ends with its reason, for example `time comes from the Clock bean so tests can fix it` | a structural rule was broken (section 7) | follow the reason in the message; each violation line names the class, the call and the source line |
+
+## 7. Add or fill a feature area (FR-018)
+
+The backend has six business areas (Member, Store, Catalog, Order, Payment, Shipping), each a top-level package under `com.bookworm`, plus two open modules: `platform` (security, errors, health, correlation, configuration, the `Clock` bean) and `contract` (types generated from `api/openapi.yaml`). Spring Modulith treats every direct sub-package of `com.bookworm` as a module.
+
+**Rules the build enforces**
+
+- Another area may use a closed business area only through the types in its root package; sub-packages such as `com.bookworm.member.internal` are private to that area. The open `platform` and `contract` modules also expose their sub-packages. No cycles between modules.
+- Controllers (anything in a `web` package, any `@Controller`, any implementation of a generated `*Api` interface) never use JPA, a repository package or an entity; no entity lives in a `web` package.
+- Constructor injection only; no `@Autowired` field.
+- The current time comes from the `Clock` bean, never from `Instant.now()`, `LocalDateTime.now()`, `LocalDate.now()`, `OffsetDateTime.now()`, `ZonedDateTime.now()` or `System.currentTimeMillis()`.
+- Logging goes through the logger; no `System.out`, `System.err` or `java.lang.IO`.
+
+**Fill an existing area**
+
+1. Change `api/openapi.yaml` first and rebuild; the generator produces the interface and DTOs under `com.bookworm.contract`.
+2. Implement the generated interface in a controller inside the area; services and repositories stay in the area's packages.
+3. Add schema changes as the next `V<n>__description.sql` migration; never edit an applied one.
+4. Run the focused check (section 5), then `.\mvnw.cmd clean verify`.
+
+**Add a new area**
+
+The six existing closed-module examples use the same annotation pattern:
+
+| Area | Existing `package-info.java` | `displayName` |
+|---|---|---|
+| Member | [member](../backend/src/main/java/com/bookworm/member/package-info.java) | `Member` |
+| Store | [store](../backend/src/main/java/com/bookworm/store/package-info.java) | `Store` |
+| Catalog | [catalog](../backend/src/main/java/com/bookworm/catalog/package-info.java) | `Catalog` |
+| Order | [order](../backend/src/main/java/com/bookworm/order/package-info.java) | `Order` |
+| Payment | [payment](../backend/src/main/java/com/bookworm/payment/package-info.java) | `Payment` |
+| Shipping | [shipping](../backend/src/main/java/com/bookworm/shipping/package-info.java) | `Shipping` |
+
+1. Create `backend/src/main/java/com/bookworm/<area>/package-info.java`, following the existing ones:
+
+   ```java
+   // Member area: empty until the feature that owns it adds code (data-model section 6).
+   @ApplicationModule(displayName = "Member")
+   package com.bookworm.member;
+
+   import org.springframework.modulith.ApplicationModule;
+   ```
+
+   `platform` and `contract` are the agreed open-module exceptions. Do not make a business area open to bypass a boundary failure. The existing `platform` declaration is:
+
+   ```java
+   @ApplicationModule(displayName = "Platform", type = ApplicationModule.Type.OPEN)
+   package com.bookworm.platform;
+
+   import org.springframework.modulith.ApplicationModule;
+   ```
+
+2. Add the new identifier and display name to `BUSINESS_AREAS` and to the exact list in `detectedModulesAreTheAgreedAreas` in `backend/src/test/java/com/bookworm/architecture/ModuleBoundaryTest.java`. The test lists the modules exactly, so a new or misspelled package fails it until the list is updated.
+3. Record the area in the feature's plan and in the data model's feature-area table.
+
+## 8. Security scans (FR-019, SC-008)
+
+| Scan | Command | Status |
+|---|---|---|
+| Dependency vulnerabilities (opt-in) | set `$env:NVD_API_KEY` in the session (never in a file), then `.\mvnw.cmd verify -Psecurity-scan`. The build fails on any finding with CVSS 7 or above; HTML and JSON reports are written under `backend/target/`. Never add `-X`: debug logging can expose the key. The first run downloads the NVD database; check free disk space first | Passed 2026-12-03: exit 0, both reports generated, 0 reported vulnerabilities across 56 dependency entries ([T095 evidence](../specs/001-platform-foundation/tasks.md)). |
+| Secrets in the working tree | from the repository root: `gitleaks directory .`; add `gitleaks git .` once commits exist. The directory command scans files, not Git history. Scan a password-free copy because a real `config/application-local.yml` may contain a local password | **T094 final rescan** with Gitleaks 8.30.1: two expected test-sentinel matches in the working-tree copy; 0 findings in the latest 78 Surefire reports and all four retained T085 logs. No history scan: the repository has no commits. |
+| Captured reports and personal-data review | `gitleaks directory backend\target\surefire-reports` plus the final T085 logs; run card/email/phone/sentinel pattern checks | 0 Gitleaks findings, 0 profile paths, 0 email/phone candidates and 0 sentinel occurrences in reports/logs. The 29 working-tree digit candidates and report/log fragments from a Testcontainers container ID and correlation UUID were reviewed; none was card data. The user-confirmed specification-owner name is intentional governance metadata; no other personal data was found. SC-008 passed. |
