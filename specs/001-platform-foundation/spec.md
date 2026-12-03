@@ -1,6 +1,6 @@
 # Feature Specification: Platform Foundation (F-001)
 
-**Delivery Branch**: `main` (publication authorized 2026-12-03); feature directory is `specs/001-platform-foundation`
+**Delivery Branch**: `main` in [rav17/bookworm-bookstore](https://github.com/rav17/bookworm-bookstore) (public, verified 2026-12-03); feature directory is `specs/001-platform-foundation`
 
 **Created**: 2026-11-28
 
@@ -195,7 +195,7 @@ This feature introduces no business data. The concepts it defines are:
 ## Assumptions
 
 - **Scope boundary**: This feature delivers no shopper-visible function. Registration/login, catalog, cart, order, payment, shipping and the UI are later features (F-002 … F-009). Cloud deployment and a CI pipeline are out of scope; the initial public repository publication is authorized separately above.
-- **Version-control status**: FR-009's local commit and publication are authorized for `rav17/bookworm-bookstore`; completion remains pending actual commit/push verification in T101.
+- **Version-control status**: FR-009's version-control requirement passed on 2026-12-03. T101 verified the contract in initial commit `913ee814a7ea0f7f178d5c8bcfd878f1a5f4fc45` on local and remote `main` in public `rav17/bookworm-bookstore`. Publication does not imply final reviewer acceptance.
 - **Data model**: The business data model (DEL-01) is a manual deliverable owned by the user (brief slide 11) and is out of scope; F-001 ships only an empty schema baseline.
 - **Stack**: Technology choices are fixed by the brief and approved decisions D-1…D-9, recorded in the constitution (Principle VI) and `docs/engineering-standards.md`; this specification states outcomes, and `/speckit-plan` will map them to the stack.
 - **Reviewer and owner**: The specification owner and required reviewer are recorded above. The brief's manager-access requirement for the final pull request remains a separate delivery constraint.
