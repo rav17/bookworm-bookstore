@@ -28,6 +28,15 @@ public final class CsrfCookie {
         };
     }
 
+    /** MockMvc sessions do not add the cookie required by the OpenAPI session-security check. */
+    public static RequestPostProcessor validWithSession(String sessionId) {
+        return request -> {
+            valid().postProcessRequest(request);
+            request.setCookies(new Cookie(COOKIE, TOKEN), new Cookie("JSESSIONID", sessionId));
+            return request;
+        };
+    }
+
     /** A header that does not match the cookie. */
     public static RequestPostProcessor mismatched() {
         return request -> {

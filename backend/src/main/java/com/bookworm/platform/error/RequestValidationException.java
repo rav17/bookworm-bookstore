@@ -1,0 +1,6 @@
+package com.bookworm.platform.error;
+
+public final class RequestValidationException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+}

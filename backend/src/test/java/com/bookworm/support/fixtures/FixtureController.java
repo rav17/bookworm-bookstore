@@ -4,7 +4,9 @@ import com.bookworm.platform.error.PayloadTooLargeException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -59,6 +61,17 @@ public class FixtureController {
     @GetMapping("/boom")
     public Map<String, String> boom() {
         throw new IllegalStateException(SENTINEL);
+    }
+
+    @GetMapping("/integrity")
+    public Map<String, String> integrityFailure() {
+        throw new DataIntegrityViolationException(SENTINEL);
+    }
+
+    @PostMapping("/session-timeout")
+    public Map<String, Integer> sessionTimeout(HttpServletRequest request) {
+        request.getSession(false).setMaxInactiveInterval(1);
+        return Map.of("maxInactiveInterval", request.getSession(false).getMaxInactiveInterval());
     }
 
     @GetMapping("/oversized")

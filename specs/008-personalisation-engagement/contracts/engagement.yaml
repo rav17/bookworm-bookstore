@@ -1,0 +1,482 @@
+openapi: 3.1.0
+info:
+  title: Book Worm Personalisation & Engagement API (F-008)
+  version: 0.1.0
+  description: |
+    F-008 design excerpt only. Merge these operations and visibility changes
+    into the single runtime contract at ../../../api/openapi.yaml before
+    implementation. Keep to the repository's verified OpenAPI 3.0-compatible
+    subset. Existing public catalogue books stay public; entitlement-only
+    books require an active member grant for search/detail access.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Engagement
+    description: Member-owned recommendations, reviews, wishlist, and writer follows.
+paths:
+  /api/v1/books:
+    get:
+      tags: [Catalogue]
+      operationId: searchBooks
+      summary: Search public books and books accessible to the signed-in member
+      description: |
+        Existing public books remain available to visitors. An
+        ENTITLEMENT_ONLY book is returned only when the authenticated member
+        has an active explicit grant. The caller cannot supply an owner,
+        access policy, or role.
+      security:
+        - sessionCookie: []
+        - {}
+      responses:
+        '200':
+          description: A page of books visible to the caller.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '../../../api/openapi.yaml#/components/schemas/BookPage'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+  /api/v1/books/{bookId}:
+    parameters:
+      - name: bookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Catalogue]
+      operationId: getBook
+      summary: Read a public or caller-authorized book
+      description: |
+        A public book remains readable anonymously. An entitlement-only book
+        is returned only to a member with an active grant; absent and
+        inaccessible books share the same 404 response.
+      security:
+        - sessionCookie: []
+        - {}
+      responses:
+        '200':
+          description: Book details visible to the caller.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '../../../api/openapi.yaml#/components/schemas/BookDetail'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+  /api/v1/books/{bookId}/reviews:
+    parameters:
+      - name: bookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Engagement]
+      operationId: listBookReviews
+      summary: Read public reviews and the current review aggregate for a visible book
+      description: |
+        Public-book reviews are readable without a session. An
+        ENTITLEMENT_ONLY book requires an active grant. Responses contain no
+        member identifiers or private profile data.
+      security:
+        - sessionCookie: []
+        - {}
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Current review summary and one page of public reviews.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+    post:
+      tags: [Engagement]
+      operationId: submitBookReview
+      summary: Submit the member's one current review for a purchased book
+      description: |
+        Requires an authenticated member session, CSRF cookie/header pair,
+        and a qualifying non-cancelled purchase of the book. One current
+        review per member/book is enforced; a duplicate submission returns
+        409. Review text is optional and limited to 100 characters. Accepted
+        reviews are immediately visible.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookReviewWrite'
+      responses:
+        '201':
+          description: Review accepted and visible immediately.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookReview'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: '../../../api/openapi.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '409':
+          $ref: '../../../api/openapi.yaml#/components/responses/Conflict'
+  /api/v1/members/me/recommendations:
+    get:
+      tags: [Engagement]
+      operationId: listMemberRecommendations
+      summary: Recommend books using only the signed-in member's eligible order history
+      description: |
+        Requires the authenticated member session. If no eligible personalized
+        results remain, returns the existing curated RECOMMENDED books as a
+        fallback. This does not modify the F-003 home section.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Deterministically ordered recommendations or curated fallback.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookSummaryList'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+  /api/v1/members/me/wishlist:
+    get:
+      tags: [Engagement]
+      operationId: listMemberWishlist
+      summary: List the signed-in member's saved books
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: The caller's wishlist in stable saved order.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookSummaryPage'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+  /api/v1/members/me/wishlist/{bookId}:
+    parameters:
+      - name: bookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [Engagement]
+      operationId: addBookToWishlist
+      summary: Add a book to the signed-in member's wishlist
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The book is saved; repeating the request has no additional effect.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+    delete:
+      tags: [Engagement]
+      operationId: removeBookFromWishlist
+      summary: Remove a book from the signed-in member's wishlist
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The book is absent from the wishlist; repeating the request has no additional effect.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+  /api/v1/members/me/writers:
+    get:
+      tags: [Engagement]
+      operationId: listFollowedWriters
+      summary: List the signed-in member's followed writers
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: The caller's followed writers in stable follow order.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriterSummaryPage'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+  /api/v1/members/me/writers/{writerId}:
+    parameters:
+      - name: writerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [Engagement]
+      operationId: followWriter
+      summary: Follow a writer for the signed-in member
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The writer is followed; repeating the request has no additional effect.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+    delete:
+      tags: [Engagement]
+      operationId: unfollowWriter
+      summary: Remove a writer from the signed-in member's followed list
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The writer is absent from the list; repeating the request has no additional effect.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+  schemas:
+    BookReviewWrite:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        reviewText:
+          type: string
+          maxLength: 100
+    BookReview:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        reviewText:
+          type: string
+          maxLength: 100
+    ReviewPage:
+      type: object
+      additionalProperties: false
+      required: [page, size, totalItems, totalPages, hasNext, items]
+      properties:
+        averageRating:
+          type: number
+          minimum: 1
+          maximum: 5
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNext:
+          type: boolean
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BookReview'
+    BookSummaryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '../../../api/openapi.yaml#/components/schemas/BookSummary'
+    BookSummaryPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems, totalPages, hasNext]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '../../../api/openapi.yaml#/components/schemas/BookSummary'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNext:
+          type: boolean
+    WriterSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    WriterSummaryPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems, totalPages, hasNext]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/WriterSummary'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNext:
+          type: boolean

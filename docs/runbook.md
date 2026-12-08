@@ -165,4 +165,54 @@ The six existing closed-module examples use the same annotation pattern:
 |---|---|---|
 | Dependency vulnerabilities (opt-in) | set `$env:NVD_API_KEY` in the session (never in a file), then `.\mvnw.cmd verify -Psecurity-scan`. The build fails on any finding with CVSS 7 or above; HTML and JSON reports are written under `backend/target/`. Never add `-X`: debug logging can expose the key. The first run downloads the NVD database; check free disk space first | Passed 2026-12-03: exit 0, both reports generated, 0 reported vulnerabilities across 56 dependency entries ([T095 evidence](../specs/001-platform-foundation/tasks.md)). |
 | Secrets in the working tree and delivery history | Scan a password-free copy with `gitleaks directory <copy>`; scan outgoing `main` with `gitleaks git --log-opts=main .`. `gitleaks git .` includes all local refs, including tool checkpoints. Never include the real local password file in a publication copy | T094: 0 findings in the latest 78 Surefire reports and all four retained T085 logs. T101: Gitleaks 8.30.1 found exactly two reviewed synthetic test-sentinel matches in both the staged snapshot and outgoing `main` history (exit 1), with zero unexpected findings. Managed commit/push hooks reported no secrets. |
-| Captured reports and personal-data review | `gitleaks directory backend\target\surefire-reports` plus the final T085 logs; run card/email/phone/sentinel pattern checks | 0 Gitleaks findings, 0 profile paths, 0 email/phone candidates and 0 sentinel occurrences in reports/logs. The 29 working-tree digit candidates and report/log fragments from a Testcontainers container ID and correlation UUID were reviewed; none was card data. The user-confirmed specification-owner name is intentional governance metadata; no other personal data was found. SC-008 passed. |
+| Captured reports and personal-data review | `gitleaks directory backend\target\surefire-reports` plus the final T085 logs; run card/email/phone/sentinel pattern checks | Gitleaks found no secrets in the latest Surefire reports, but the [F-002 privacy check](../specs/002-member-access/tasks.md#dependency-scan-follow-up) still found local-profile identifiers. SC-008 remains open; do not share raw reports. Earlier T094 pattern checks found no email/phone candidates; see [F-001 tasks](../specs/001-platform-foundation/tasks.md) for that evidence. |
+
+## 9. Member accounts and saved addresses (F-002)
+
+Set `BOOKWORM_DB_URL`, `BOOKWORM_DB_USER`, and `BOOKWORM_DB_PASSWORD` in the current PowerShell session as described in section 2; never commit a real `application-local.yml` or put credentials in command history. Start the backend with the local profile only for local HTTP development:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+### Browser/API flow
+
+1. `GET /api/v1/csrf`; retain the `XSRF-TOKEN` cookie.
+2. For every unsafe request, send the cookie and echo its value in `X-XSRF-TOKEN`. This applies to public registration and login as well as protected address writes.
+3. `POST /api/v1/members` creates a CUSTOMER account. The body cannot assign roles, authorities, owner IDs, status, or password hashes.
+4. `POST /api/v1/auth/session` authenticates the member. Retain the HttpOnly `JSESSIONID` cookie; session credentials are never JSON fields. `GET /api/v1/members/me` reads the authenticated member's own profile.
+5. `POST /api/v1/auth/logout` requires the CSRF pair and invalidates the session. Subsequent protected calls using it are unauthenticated.
+6. Address operations use `/api/v1/members/me/addresses` and its `{addressId}` and `{addressId}/default` routes. Ownership is derived from the authenticated principal, not the request body. Foreign and absent IDs share a 404 Problem shape. Selecting a default is serialized per member and the PostgreSQL partial unique index enforces at most one; deleting a default does not select a replacement.
+
+The `local` profile disables the session cookie's Secure flag for local HTTP only. The default configuration uses Secure, HttpOnly, and SameSite=Lax; keep Secure enabled for HTTPS deployments. Flyway applies the forward-only V2 member/address migration on startup; Hibernate validates the schema, V1 is not edited, and `flyway clean` is disabled.
+
+Public registration creates customers only. There is no public admin bootstrap or role-mutation operation, and no supported production admin-provisioning procedure is included; define a controlled and audited operator workflow before deploying administrator accounts.
+
+### F-002 verification record (2026-12-03)
+
+- `.\mvnw.cmd -B -ntp -o clean verify` from `backend/`: **BUILD SUCCESS**, 320 tests, 0 failures, 0 errors, 0 skipped after convergence tasks T024–T026. Migration-from-empty, V1 upgrade, migration failure, and schema-mismatch tests passed. The initial T021 full run contained 313 tests.
+- Focused member/address/security/contract/architecture regression run: **BUILD SUCCESS**, 87 tests.
+- Convergence-specific command: `.\mvnw.cmd -B -ntp "-Dtest=MemberRegistrationIntegrationTest,MemberRegistrationServiceTest,MemberAddressIntegrationTest,MemberSessionExpiryIntegrationTest,ProblemFormatTest,UnexpectedErrorLoggingTest" test` from `backend/`: **BUILD SUCCESS**, 39 tests, 0 failures, 0 errors, 0 skipped.
+- SC-001 timed registration → authentication → own-profile JUnit flow: **1.225 seconds**; the enclosing Maven invocation, including build and context startup, took 30.999 seconds.
+- Gitleaks 8.30.1 source scan: exit 1 for two reviewed `generic-api-key` matches in test-only synthetic sentinel definitions. The fresh Surefire-report scan exited 0 with no findings, but a separate local-profile identifier check found 80 literal matches in 26 report files; SC-008 remains open.
+- F-002 Dependency-Check: `.\mvnw.cmd -B -ntp verify -Psecurity-scan` exited 0. Both reports were generated; the JSON contained 59 dependency entries and no reported vulnerabilities. See the [scan evidence](../specs/002-member-access/tasks.md#dependency-scan-follow-up); the 56-entry T095 result in section 8 is the earlier F-001 baseline.
+- `graphify update .` completed and rebuilt 2,259 nodes and 5,711 edges. SQL AST extraction remains unavailable because `tree_sitter_sql` is not installed; no SQL graph extraction is claimed.
+
+## 10. Shipping estimates and returns (F-007)
+
+Shipping estimates and return intake require operator-owned values; do not copy sample zones, postal prefixes, delivery bands, or intake addresses from development or test data into a production deployment.
+
+- `bookworm.shipping.estimate-days-by-pin-prefix` is an optional map from an Indian PIN prefix of 3-6 digits (first digit 1-9) to a coarse estimate of 1-30 days. The default map is empty, so physical checkout quotes show no estimate until an operator supplies applicable zones. The policy matches valid six-digit Indian PINs and prefers the longest configured prefix.
+- `bookworm.shipping.return-instructions` is the operator-approved shopper-facing intake guidance, limited to 2,000 characters. It is unset by default; return requests fail closed until it is configured.
+
+Configure these values in the deployment's protected application configuration, for example:
+
+```yaml
+bookworm:
+  shipping:
+    estimate-days-by-pin-prefix:
+      <operator-supplied-prefix>: <integer-from-1-through-30>
+    return-instructions: "<operator-approved instructions>"
+```
+
+Replace both placeholders with reviewed operational values before deployment; the example is not valid application configuration as written. Validate the resulting configuration at startup. Manual outbound and return-shipment progress and goods decisions require an authenticated `ADMIN` with `shipping:manage`; establish a controlled, audited administrator-provisioning process before enabling these operations.

@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram id="solution-use-cases" name="Use Cases">
+    <mxGraphModel dx="1150" dy="1740" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="1740" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Book Worm - Current Use Cases (F-001 through F-008)" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#1B1F24;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1040" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor" value="Visitor" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="45" y="220" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="member" value="Member" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="290" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="developer" value="Local developer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="45" y="560" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="operations-admin" value="ADMIN" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="45" y="760" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="system-boundary" value="Book Worm - implemented service capabilities" style="swimlane;startSize=36;horizontal=1;rounded=1;fillColor=#F7F8FA;strokeColor=#D5DAE1;fontColor=#1B1F24;fontSize=14;fontStyle=1;whiteSpace=wrap;html=1;container=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="80" width="700" height="1530" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-csrf" value="Bootstrap CSRF" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="system-boundary">
+          <mxGeometry x="50" y="70" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-register" value="Register customer" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="system-boundary">
+          <mxGeometry x="50" y="170" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-signin" value="Authenticate member" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="system-boundary">
+          <mxGeometry x="50" y="270" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-profile" value="View own profile" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="100" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-addresses" value="Manage saved addresses" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="210" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-logout" value="Sign out" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="320" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-catalogue-browse" value="Browse the catalogue&lt;br&gt;&lt;small&gt;Categories, publishers, search and filters; restricted books require an active member grant&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="400" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-book-details" value="View book details and public reviews&lt;br&gt;&lt;small&gt;Availability, delivery estimate, related titles and separate review data&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="480" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-catalogue-home" value="Explore curated home sections" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="560" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-cart" value="Review / edit basket&lt;br&gt;&lt;small&gt;Guest and member carts&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="630" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-benefits" value="Preview or clear coupon / points&lt;br&gt;&lt;small&gt;Member only; no benefit redemption&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="700" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-checkout" value="Review checkout&lt;br&gt;Shipping quote and place order" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="780" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-orders" value="View own order, payment&lt;br&gt;and return status" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="860" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-buy-again" value="Buy Again from confirmed order" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="940" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-pay-order" value="Pay for own order and review payment outcome" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="1020" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-cancel-order" value="Cancel an eligible own order" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="1090" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-request-return" value="Request and track an eligible return" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="1160" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-recommendations" value="Discover order-history recommendations" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="1240" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-submit-review" value="Submit a review for a purchased book" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="1315" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-wishlist" value="Manage own wishlist" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="1390" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-follow-writers" value="Follow writers and manage My Writers" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="420" y="1465" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-shipment-progress" value="Record outbound shipment progress" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="50" y="700" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-return-decision" value="Record return progress and decide received goods" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="system-boundary">
+          <mxGeometry x="50" y="790" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-health" value="Check service readiness&lt;br&gt;&lt;small&gt;Database reachable&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="system-boundary">
+          <mxGeometry x="50" y="380" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc-docs" value="Explore API documentation&lt;br&gt;&lt;small&gt;Local profile only&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="system-boundary">
+          <mxGeometry x="50" y="490" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="csrf-note" value="Mutations require CSRF. Wishlist and followed writers are private to the signed-in member; review submission requires a qualifying purchase. Order placement starts pending payment. Buy Again adds current items to the basket only—no stock or benefit changes." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=12;align=left;spacing=8;" vertex="1" parent="system-boundary">
+          <mxGeometry x="50" y="590" width="320" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="admin-note" value="ADMIN includes member permissions. Only ADMIN with shipping:manage can record manual outbound/return progress or decide received returns. No carrier integration, self-service admin provisioning, or public payment-status override exists. Lines show actor participation, not message ordering." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=12;align=left;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="200" y="1630" width="700" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor-health" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="visitor" target="uc-health">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="developer-docs" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="developer" target="uc-docs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor-csrf" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="visitor" target="uc-csrf">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor-register" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="visitor" target="uc-register">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor-signin" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="visitor" target="uc-signin">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="member-profile" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-profile">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="member-addresses" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-addresses">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="member-logout" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-logout">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor-catalogue-browse" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="visitor" target="uc-catalogue-browse">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor-book-details" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="visitor" target="uc-book-details">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor-catalogue-home" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="visitor" target="uc-catalogue-home">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="member-catalogue-browse" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-catalogue-browse">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="member-book-details" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-book-details">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="member-catalogue-home" style="html=1;strokeColor=#8A94A6;endArrow=none;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-catalogue-home">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="visitor-cart" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="visitor" target="uc-cart">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="260"/>
+              <mxPoint x="190" y="760"/>
+              <mxPoint x="610" y="760"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-cart" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-cart">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="330"/>
+              <mxPoint x="920" y="740"/>
+              <mxPoint x="850" y="740"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-benefits" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-benefits">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="950" y="330"/>
+              <mxPoint x="950" y="810"/>
+              <mxPoint x="850" y="810"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-checkout" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-checkout">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="330"/>
+              <mxPoint x="920" y="890"/>
+              <mxPoint x="850" y="890"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-orders" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-orders">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="330"/>
+              <mxPoint x="940" y="970"/>
+              <mxPoint x="850" y="970"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-buy-again" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-buy-again">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="960" y="330"/>
+              <mxPoint x="960" y="1050"/>
+              <mxPoint x="850" y="1050"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-pay-order" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-pay-order">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="330"/>
+              <mxPoint x="920" y="1130"/>
+              <mxPoint x="850" y="1130"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-cancel-order" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-cancel-order">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="930" y="330"/>
+              <mxPoint x="930" y="1200"/>
+              <mxPoint x="850" y="1200"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-request-return" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-request-return">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="330"/>
+              <mxPoint x="940" y="1270"/>
+              <mxPoint x="850" y="1270"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-recommendations" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-recommendations">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="950" y="330"/>
+              <mxPoint x="950" y="1350"/>
+              <mxPoint x="850" y="1350"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-submit-review" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-submit-review">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="960" y="330"/>
+              <mxPoint x="960" y="1425"/>
+              <mxPoint x="850" y="1425"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-wishlist" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-wishlist">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="970" y="330"/>
+              <mxPoint x="970" y="1500"/>
+              <mxPoint x="850" y="1500"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-follow-writers" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member" target="uc-follow-writers">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="330"/>
+              <mxPoint x="980" y="1575"/>
+              <mxPoint x="850" y="1575"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin-shipment-progress" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="operations-admin" target="uc-shipment-progress">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="admin-return-decision" style="html=1;strokeColor=#8A94A6;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="operations-admin" target="uc-return-decision">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="120" y="800"/>
+              <mxPoint x="120" y="905"/>
+              <mxPoint x="250" y="905"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

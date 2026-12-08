@@ -1,5 +1,9 @@
-// Order area: empty until the feature that owns it adds code (data-model section 6).
-@ApplicationModule(displayName = "Order")
+@ApplicationModule(
+        displayName = "Order",
+        allowedDependencies = {
+            "cart::order-checkout", "catalog::order-stock", "member::order-address",
+            "shipping::fulfillment", "contract", "platform"
+        })
 package com.bookworm.order;
 
 import org.springframework.modulith.ApplicationModule;

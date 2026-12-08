@@ -1,0 +1,449 @@
+openapi: 3.1.0
+info:
+  title: Book Worm Orders API (feature contract excerpt)
+  version: 0.1.0
+  description: |
+    F-005 design excerpt only. Merge these operations and schemas into the
+    single implementation contract at ../../../api/openapi.yaml before code
+    generation; this file is not a second runtime source of truth.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Checkout
+  - name: Orders
+paths:
+  /api/v1/checkout/quote:
+    get:
+      tags: [Checkout]
+      operationId: getCheckoutQuote
+      summary: Review current checkout terms without consuming stock or benefits
+      description: |
+        Requires the authenticated member session. If the basket contains a
+        physical format, addressId must identify an address owned by that
+        member. All price and eligibility values are computed by the server.
+        The reviewToken is a stale-review fingerprint, not an authorization
+        credential or trusted price.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: addressId
+          in: query
+          required: false
+          description: The member's saved delivery address; required for physical items.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Current itemized checkout quote; no state has been consumed.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutQuote'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '409':
+          $ref: '../../../api/openapi.yaml#/components/responses/Conflict'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+  /api/v1/orders:
+    post:
+      tags: [Orders]
+      operationId: placeOrder
+      summary: Place the currently reviewed checkout
+      description: |
+        Requires an authenticated member session and the CSRF cookie/header
+        pair. The server recalculates the entire quote and rejects a stale
+        review. Repeating the same key and instructions returns the original
+        order; reusing the key with changed instructions returns 422. The
+        Idempotency-Key is a Structured Fields string; send a quoted UUID on
+        the wire, for example: "018f0000-0000-7000-8000-000000000001".
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: |
+            Random UUID string identifying this member's intended placement.
+            The wire value follows the Structured Fields string syntax.
+          schema:
+            type: string
+            pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+          example: '"018f0000-0000-7000-8000-000000000001"'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+      responses:
+        '201':
+          description: One pending-payment order was placed.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+            Location:
+              description: URI of the created order.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '409':
+          $ref: '../../../api/openapi.yaml#/components/responses/Conflict'
+        '422':
+          description: The key was already used with different instructions.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '../../../api/openapi.yaml#/components/schemas/Problem'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+    get:
+      tags: [Orders]
+      operationId: listOrders
+      summary: List the authenticated member's orders, newest first
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Only the authenticated member's orders.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+  /api/v1/orders/{orderId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      summary: Read the authenticated member's immutable order details
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Original order terms and status history.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+  /api/v1/orders/{orderId}/buy-again:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Orders]
+      operationId: buyAgain
+      summary: Add a confirmed order's formats to the current basket atomically
+      description: |
+        Requires the authenticated owner and the CSRF cookie/header pair.
+        Requires a member-scoped Idempotency-Key. Uses today's availability
+        and prices, copies no address or benefits, and creates no order. If any
+        line cannot be added in full, no cart line is changed.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Random key for this Buy Again operation; quoted UUID on the wire.
+          schema:
+            type: string
+            pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+          example: '"018f0000-0000-7000-8000-000000000002"'
+      responses:
+        '200':
+          description: Current basket after the all-or-nothing merge, or matching replay.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '../../../api/openapi.yaml#/components/schemas/Cart'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '409':
+          description: |
+            Source order is not confirmed or one or more formats cannot be added in full.
+            For unavailable formats, Problem.code is BUY_AGAIN_UNAVAILABLE and
+            Problem.errors contains one entry per affected format ID, using a field
+            path of bookFormatId/<uuid> and a safe reason without the rejected value.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '../../../api/openapi.yaml#/components/schemas/Problem'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '../../../api/openapi.yaml#/components/schemas/Problem'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+components:
+  securitySchemes:
+    sessionCookie:
+      $ref: '../../../api/openapi.yaml#/components/securitySchemes/sessionCookie'
+  schemas:
+    CheckoutQuote:
+      type: object
+      additionalProperties: false
+      required: [reviewToken, items, totals, currency]
+      properties:
+        reviewToken:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          maxLength: 64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        totals:
+          $ref: '#/components/schemas/PriceBreakdown'
+        deliveryAddress:
+          $ref: '#/components/schemas/AddressSnapshot'
+        currency:
+          type: string
+          enum: [INR]
+    PlaceOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [reviewToken]
+      properties:
+        reviewToken:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          maxLength: 64
+        addressId:
+          type: string
+          format: uuid
+          description: Required only when the current basket contains a physical format.
+    OrderPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+    Order:
+      type: object
+      additionalProperties: false
+      required: [id, placedAt, expiresAt, status, items, totals, currency, statusHistory]
+      properties:
+        id:
+          type: string
+          format: uuid
+        placedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [PENDING_PAYMENT, CONFIRMED, EXPIRED]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        totals:
+          $ref: '#/components/schemas/PriceBreakdown'
+        currency:
+          type: string
+          enum: [INR]
+        deliveryAddress:
+          $ref: '#/components/schemas/AddressSnapshot'
+        statusHistory:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusChange'
+    OrderLine:
+      type: object
+      additionalProperties: false
+      required: [bookFormatId, title, format, deliveryClass, quantity, unitPrice, lineTotal]
+      properties:
+        bookFormatId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 250
+        format:
+          type: string
+          maxLength: 32
+        deliveryClass:
+          type: string
+          enum: [PHYSICAL, DIGITAL]
+        quantity:
+          type: integer
+          format: int64
+          minimum: 1
+        unitPrice:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        lineTotal:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+    PriceBreakdown:
+      type: object
+      additionalProperties: false
+      required: [subtotal, tax, delivery, couponDiscount, pointsValue, payable]
+      properties:
+        subtotal:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        tax:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        delivery:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        couponDiscount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        pointsValue:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        payable:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+    AddressSnapshot:
+      type: object
+      additionalProperties: false
+      required: [recipientName, contactPhone, addressLine1, locality, region, postalCode, countryCode]
+      properties:
+        recipientName:
+          type: string
+          maxLength: 120
+        contactPhone:
+          type: string
+          maxLength: 32
+        addressLine1:
+          type: string
+          maxLength: 200
+        addressLine2:
+          type: string
+          maxLength: 200
+        locality:
+          type: string
+          maxLength: 120
+        region:
+          type: string
+          maxLength: 120
+        postalCode:
+          type: string
+          maxLength: 32
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+    StatusChange:
+      type: object
+      additionalProperties: false
+      required: [status, changedAt]
+      properties:
+        status:
+          type: string
+          enum: [PENDING_PAYMENT, CONFIRMED, EXPIRED]
+        changedAt:
+          type: string
+          format: date-time

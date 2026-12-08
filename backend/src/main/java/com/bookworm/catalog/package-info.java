@@ -1,4 +1,4 @@
-// Catalog area: empty until the feature that owns it adds code (data-model section 6).
+// Catalog owns catalogue discovery and book visibility.
 @ApplicationModule(displayName = "Catalog")
 package com.bookworm.catalog;
 

@@ -14,6 +14,8 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
@@ -21,6 +23,16 @@ import org.springframework.security.config.annotation.web.configurers.RequestCac
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.session.SessionFixationProtectionStrategy;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.savedrequest.NullRequestCache;
@@ -32,9 +44,8 @@ import org.springframework.web.filter.CorsFilter;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Deny by default: only the health probe is public (plus GET /docs/** under the local profile),
- * everything else needs an authenticated caller. No login mechanism exists in the foundation;
- * authentication arrives with the account feature.
+ * Deny by default: only explicitly allowlisted operations are public (plus GET /docs/** under the
+ * local profile). Member authentication uses the account module's persisted UserDetails lookup.
  */
 @Configuration
 @Import(CorsConfig.class)
@@ -44,6 +55,37 @@ public class SecurityConfig {
     private static final String DOCS_CONTENT_SECURITY_POLICY = "default-src 'none'; script-src 'self'; "
             + "style-src 'self'; style-src-elem 'self' 'sha256-RL3ie0nH+Lzz2YNqQN83mnU0J1ot4QL7b99vMdIX99w='; "
             + "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+
+    @Bean
+    @ConditionalOnBean(UserDetailsService.class)
+    AuthenticationManager authenticationManager(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return new ProviderManager(provider);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(UserDetailsService.class)
+    UserDetailsService denyAllUserDetailsService() {
+        return username -> {
+            throw new UsernameNotFoundException("No member account service is configured");
+        };
+    }
+
+    @Bean
+    SessionAuthenticationStrategy sessionAuthenticationStrategy() {
+        return new SessionFixationProtectionStrategy();
+    }
+
+    @Bean
+    SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    CsrfTokenRepository csrfTokenRepository() {
+        return CookieCsrfTokenRepository.withHttpOnlyFalse();
+    }
 
     /**
      * Exists only under the local profile and claims GET /docs/** ahead of the main chain, so a run
@@ -65,7 +107,11 @@ public class SecurityConfig {
     @Bean
     @Order(Ordered.LOWEST_PRECEDENCE)
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, JsonMapper jsonMapper, CorsConfigurationSource corsConfigurationSource) {
+            HttpSecurity http,
+            JsonMapper jsonMapper,
+            CorsConfigurationSource corsConfigurationSource,
+            SecurityContextRepository securityContextRepository,
+            CsrfTokenRepository csrfTokenRepository) {
         ProblemWriter problems = new ProblemWriter(jsonMapper);
         CorsFilter corsFilter = new CorsFilter(corsConfigurationSource);
         corsFilter.setCorsProcessor(new DefaultCorsProcessor() {
@@ -90,6 +136,26 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/health")
                         .permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/categories",
+                                "/api/v1/publishers",
+                                "/api/v1/books",
+                                "/api/v1/books/{bookId}",
+                                "/api/v1/books/{bookId}/related",
+                                "/api/v1/books/{bookId}/reviews",
+                                "/api/v1/home")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/csrf")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/cart")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/cart/items/*")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/cart/items/*")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/members", "/api/v1/auth/session")
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 // The security chain runs before Spring MVC, so it cannot use the exception advice.
@@ -102,7 +168,13 @@ public class SecurityConfig {
                 // Cookie-based token for a browser app: the token lives in a cookie the script reads and echoes
                 // back in a header, so a rejected call never needs a server-side session to hold it.
                 .addFilterBefore(corsFilter, CsrfFilter.class)
-                .csrf(CsrfConfigurer::spa)
+                .csrf(csrf -> {
+                    csrf.spa();
+                    csrf.csrfTokenRepository(csrfTokenRepository);
+                })
+                .securityContext(context -> context
+                        .securityContextRepository(securityContextRepository)
+                        .requireExplicitSave(true))
                 // The defaults would add a /logout endpoint that redirects; sign-in, sessions and sign-out
                 // arrive with the account feature, so none of them exists yet.
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -123,14 +195,4 @@ public class SecurityConfig {
         return web -> web.requestRejectedHandler(new ProblemRequestRejectedHandler(problems));
     }
 
-    /**
-     * Defining any UserDetailsService stops Boot from creating a default user with a generated
-     * password that it logs. There are no local users, so every lookup fails.
-     */
-    @Bean
-    UserDetailsService denyAllUserDetailsService() {
-        return username -> {
-            throw new UsernameNotFoundException("No local users exist");
-        };
-    }
 }

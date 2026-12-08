@@ -3,7 +3,11 @@ package com.bookworm.platform.error;
 import com.bookworm.contract.model.ErrorCode;
 import com.bookworm.contract.model.FieldError;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +26,7 @@ import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
@@ -45,6 +50,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  *
  * Service-layer validation ({@code ConstraintViolationException} from a {@code @Validated} service) is
  * deliberately not a 400: the caller did not send that value to the service, so it is a server fault.
+ * Method constraints rooted at an MVC controller are request validation and return a safe 400 instead.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
@@ -60,6 +66,62 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(problem.getStatus()).body(problem);
     }
 
+    @ExceptionHandler(ResourceConflictException.class)
+    ResponseEntity<ProblemDetail> handleResourceConflict(ResourceConflictException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemFactory.create(ErrorCode.RESOURCE_CONFLICT, request);
+        return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+
+    @ExceptionHandler(PaymentInProgressException.class)
+    ResponseEntity<ProblemDetail> handlePaymentInProgress(
+            PaymentInProgressException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemFactory.create(ErrorCode.PAYMENT_IN_PROGRESS, request);
+        return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+
+    @ExceptionHandler(IdempotencyKeyReusedException.class)
+    ResponseEntity<ProblemDetail> handleIdempotencyKeyReused(
+            IdempotencyKeyReusedException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemFactory.create(ErrorCode.IDEMPOTENCY_KEY_REUSED, request);
+        return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+
+    @ExceptionHandler(BuyAgainUnavailableException.class)
+    ResponseEntity<ProblemDetail> handleBuyAgainUnavailable(
+            BuyAgainUnavailableException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemFactory.create(ErrorCode.BUY_AGAIN_UNAVAILABLE, request);
+        problem.setProperty("errors", ex.errors());
+        return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ResponseEntity<ProblemDetail> handleResourceNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemFactory.create(ErrorCode.NOT_FOUND, request);
+        return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ResponseEntity<ProblemDetail> handleInvalidCredentials(
+            InvalidCredentialsException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemFactory.create(ErrorCode.INVALID_CREDENTIALS, request);
+        return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+
+    @ExceptionHandler(RequestValidationException.class)
+    ResponseEntity<ProblemDetail> handleRequestValidation(
+            RequestValidationException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemFactory.create(ErrorCode.VALIDATION_FAILED, request);
+        return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemFactory.create(ErrorCode.TOO_MANY_REQUESTS, request);
+        return ResponseEntity.status(problem.getStatus())
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.retryAfterSeconds()))
+                .body(problem);
+    }
+
     // Re-throwing the original exception makes the resolver step aside, so it reaches ExceptionTranslationFilter.
     @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
     void rethrowSecurityException(Exception ex) throws Exception {
@@ -73,7 +135,19 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, HttpServletRequest request) {
+    ResponseEntity<Object> handleUnexpected(Exception ex, HttpServletRequest request) {
+        if (ex instanceof ConstraintViolationException validation && isControllerValidation(validation)) {
+            List<FieldError> errors = validation.getConstraintViolations().stream()
+                    .sorted(Comparator.comparing(violation -> violation.getPropertyPath().toString()))
+                    .map(ApiExceptionHandler::controllerViolation)
+                    .toList();
+            return problemResponse(
+                    ex,
+                    ErrorCode.VALIDATION_FAILED,
+                    errors,
+                    HttpHeaders.EMPTY,
+                    new ServletWebRequest(request));
+        }
         logUnexpected(ex);
         ProblemDetail problem = ProblemFactory.create(ErrorCode.INTERNAL_ERROR, request);
         return ResponseEntity.status(problem.getStatus()).body(problem);
@@ -136,6 +210,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             problem.setProperty("errors", violations);
         }
         return super.handleExceptionInternal(ex, problem, headers, ProblemFactory.statusOf(code), request);
+    }
+
+    private static boolean isControllerValidation(ConstraintViolationException exception) {
+        return !exception.getConstraintViolations().isEmpty()
+                && exception.getConstraintViolations().stream()
+                        .allMatch(violation -> violation.getRootBeanClass().isAnnotationPresent(RestController.class));
+    }
+
+    private static FieldError controllerViolation(ConstraintViolation<?> violation) {
+        String field = "request";
+        for (Path.Node node : violation.getPropertyPath()) {
+            if (node.getName() != null) {
+                field = node.getName();
+            }
+        }
+        return new FieldError(field, "is invalid");
     }
 
     private static List<FieldError> violations(Errors errors) {

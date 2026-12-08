@@ -1,0 +1,483 @@
+openapi: 3.1.0
+info:
+  title: Book Worm Catalogue API (F-003)
+  version: 0.3.0
+  description: |
+    Public, read-only catalogue contract implemented by the F-003 backend.
+    The canonical contract is ../../../api/openapi.yaml. This contract stays
+    within the repository's verified OpenAPI 3.0-compatible subset.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Catalogue
+    description: Public categories, publishers, books, related titles, and curated home sections.
+paths:
+  /api/v1/categories:
+    get:
+      tags: [Catalogue]
+      operationId: listCategories
+      summary: List the approved catalogue categories
+      security: []
+      responses:
+        '200':
+          description: The 20 approved categories in display order.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryList'
+        '405':
+          $ref: '../../../api/openapi.yaml#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+  /api/v1/publishers:
+    get:
+      tags: [Catalogue]
+      operationId: listPublishers
+      summary: List publishers available for catalogue browsing
+      security: []
+      responses:
+        '200':
+          description: Publishers in display order.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublisherList'
+        '405':
+          $ref: '../../../api/openapi.yaml#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+  /api/v1/books:
+    get:
+      tags: [Catalogue]
+      operationId: searchBooks
+      summary: Search, filter, sort, and page through books
+      description: |
+        Price bounds are inclusive and are evaluated against the same format as
+        the optional format filter. Without a format filter, a book matches when
+        any of its format prices falls within the requested range. The summary
+        startingPrice is the lowest listed format price. Every sort has a book
+        identifier tiebreaker. Invalid ranges and unsupported sort values return 400.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/query'
+        - $ref: '#/components/parameters/categoryId'
+        - $ref: '#/components/parameters/publisherId'
+        - $ref: '#/components/parameters/language'
+        - $ref: '#/components/parameters/format'
+        - $ref: '#/components/parameters/minPrice'
+        - $ref: '#/components/parameters/maxPrice'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: A page of matching books.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookPage'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '405':
+          $ref: '../../../api/openapi.yaml#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+  /api/v1/books/{bookId}:
+    get:
+      tags: [Catalogue]
+      operationId: getBook
+      summary: Read a book's public details
+      security: []
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: UUID of the book.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Public book details. Optional curated values are omitted when unavailable.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetail'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '405':
+          $ref: '../../../api/openapi.yaml#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+  /api/v1/books/{bookId}/related:
+    get:
+      tags: [Catalogue]
+      operationId: listRelatedBooks
+      summary: List curated related books
+      description: Returns an empty list when the book exists but has no related titles; excludes the source book.
+      security: []
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: UUID of the source book.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Related books in curated display order.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookSummaryList'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '405':
+          $ref: '../../../api/openapi.yaml#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+  /api/v1/home:
+    get:
+      tags: [Catalogue]
+      operationId: getCatalogueHome
+      summary: Read curated catalogue home sections
+      description: Sections are not personalized; sections without eligible curated books are omitted.
+      security: []
+      responses:
+        '200':
+          description: Curated home sections and their books.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeResponse'
+        '405':
+          $ref: '../../../api/openapi.yaml#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+components:
+  parameters:
+    query:
+      name: q
+      in: query
+      description: Case-insensitive substring search across title, author, and publisher; maximum 100 characters.
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+    categoryId:
+      name: categoryId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    publisherId:
+      name: publisherId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    language:
+      name: language
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 8
+    format:
+      name: format
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 32
+    minPrice:
+      name: minPrice
+      in: query
+      description: Inclusive minimum price in INR.
+      required: false
+      schema:
+        type: number
+        minimum: 0
+        multipleOf: 0.01
+    maxPrice:
+      name: maxPrice
+      in: query
+      description: Inclusive maximum price in INR.
+      required: false
+      schema:
+        type: number
+        minimum: 0
+        multipleOf: 0.01
+    page:
+      name: page
+      in: query
+      description: Zero-based page number.
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    size:
+      name: size
+      in: query
+      description: Maximum number of books in the page; values above 100 are rejected.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    sort:
+      name: sort
+      in: query
+      description: Allowed values are title ascending, price ascending, and price descending.
+      required: false
+      schema:
+        type: string
+        enum: ['title,asc', 'price,asc', 'price,desc']
+        default: 'title,asc'
+  schemas:
+    Category:
+      type: object
+      additionalProperties: false
+      required: [id, name, slug, displayOrder]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          type: string
+          maxLength: 120
+        displayOrder:
+          type: integer
+          minimum: 0
+    CategoryList:
+      type: array
+      maxItems: 20
+      items:
+        $ref: '#/components/schemas/Category'
+    Publisher:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 160
+    PublisherList:
+      type: array
+      maxItems: 100
+      items:
+        $ref: '#/components/schemas/Publisher'
+    Price:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: INR
+    BookSummary:
+      type: object
+      additionalProperties: false
+      required: [id, title, authors, publisherName, startingPrice, available]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 250
+        authors:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 160
+        publisherName:
+          type: string
+          maxLength: 160
+        startingPrice:
+          $ref: '#/components/schemas/Price'
+        available:
+          type: boolean
+          description: True when the book has at least one available unit; exact stock quantity is not exposed.
+    BookSummaryList:
+      type: array
+      maxItems: 20
+      items:
+        $ref: '#/components/schemas/BookSummary'
+    BookPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems, totalPages, hasNext]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BookSummary'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNext:
+          type: boolean
+    AuthorDetail:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 160
+        biography:
+          type: string
+          maxLength: 5000
+          description: Omitted when no biography is configured; the consumer indicates it is unavailable.
+    BookFormat:
+      type: object
+      additionalProperties: false
+      required: [format, price]
+      properties:
+        format:
+          type: string
+          maxLength: 32
+        price:
+          $ref: '#/components/schemas/Price'
+    BookDetail:
+      type: object
+      additionalProperties: false
+      required: [id, title, description, authors, formats, genres, language, publisher, available]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 250
+        description:
+          type: string
+          maxLength: 10000
+        authors:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/AuthorDetail'
+        formats:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/BookFormat'
+        genres:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 100
+        language:
+          type: string
+          maxLength: 8
+        publisher:
+          $ref: '#/components/schemas/Publisher'
+        rating:
+          type: number
+          minimum: 0
+          maximum: 5
+          multipleOf: 0.1
+          description: Omitted when no curated rating is configured; the consumer must identify it as unavailable.
+        copiesSold:
+          type: integer
+          minimum: 0
+          description: Curated display value; omitted when not configured, and the consumer must identify it as unavailable.
+        tentativeDeliveryDate:
+          type: string
+          format: date
+          description: Catalogue-supplied estimate, never a guarantee. When omitted, the consumer must identify it as unavailable.
+        available:
+          type: boolean
+          description: True when the book has at least one available unit; exact stock quantity is not exposed.
+    HomeSection:
+      type: object
+      additionalProperties: false
+      required: [key, title, items]
+      properties:
+        key:
+          type: string
+          enum: [RECOMMENDED, BESTSELLERS, NEW_LAUNCHES]
+        title:
+          type: string
+          maxLength: 100
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/BookSummary'
+    HomeResponse:
+      type: object
+      additionalProperties: false
+      required: [sections]
+      properties:
+        sections:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/HomeSection'

@@ -1,0 +1,143 @@
+openapi: 3.1.0
+info:
+  title: Book Worm Payments API (feature contract excerpt)
+  version: 0.1.0
+  description: |
+    F-006 design excerpt only. Merge this operation and its schemas into the
+    single implementation contract at ../../../api/openapi.yaml before code
+    generation; this file is not a second runtime source of truth.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Payments
+paths:
+  /api/v1/orders/{orderId}/payments:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Payments]
+      operationId: payForOrder
+      summary: Pay for or complete the authenticated member's pending order
+      description: |
+        Requires the authenticated order owner, the CSRF cookie/header pair,
+        and a member-scoped Idempotency-Key. The server uses the recorded
+        order amount and currency. For a positive amount, the request body
+        must include a supported method and an opaque token. For a zero
+        payable order, the body may be omitted and the order is confirmed
+        without a gateway call or payment attempt; if a body is supplied, it
+        must be empty. Never send PAN, CVV,
+        expiry, amount, owner, or status fields. A same-key replay returns or
+        reconciles the original operation; any replacement token is ignored.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Random UUID identifying this member's intended payment operation; quoted UUID on the wire.
+          schema:
+            type: string
+            pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+          example: '"018f0000-0000-7000-8000-000000000003"'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '200':
+          description: Payment succeeded, was declined, was not required, or the order was already expired.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '202':
+          description: Payment or late-success compensation is still processing.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '400':
+          $ref: '../../../api/openapi.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: '../../../api/openapi.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: '../../../api/openapi.yaml#/components/responses/NotFound'
+        '409':
+          description: The original request is still in progress or the order cannot accept payment. An in-flight request uses Problem.code PAYMENT_IN_PROGRESS.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '../../../api/openapi.yaml#/components/schemas/Problem'
+        '422':
+          description: The key was already used with different order or method instructions.
+          headers:
+            X-Correlation-Id:
+              $ref: '../../../api/openapi.yaml#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '../../../api/openapi.yaml#/components/schemas/Problem'
+        '500':
+          $ref: '../../../api/openapi.yaml#/components/responses/InternalError'
+        '503':
+          $ref: '../../../api/openapi.yaml#/components/responses/ServiceUnavailable'
+components:
+  schemas:
+    PaymentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        method:
+          type: string
+          enum: [CREDIT_CARD, DEBIT_CARD, UPI, EXTERNAL_WALLET]
+        token:
+          type: string
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+          description: Transient opaque mock/provider token; never persist or log.
+    PaymentResult:
+      type: object
+      additionalProperties: false
+      required: [status, submissionId, amount, currency, order]
+      properties:
+        status:
+          type: string
+          enum: [SUCCEEDED, DECLINED, PROCESSING, NOT_REQUIRED, EXPIRED, COMPENSATION_PENDING, COMPENSATED]
+        submissionId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+          description: Server-recorded payable amount for this order payment operation.
+        currency:
+          type: string
+          enum: [INR]
+        method:
+          type: string
+          enum: [CREDIT_CARD, DEBIT_CARD, UPI, EXTERNAL_WALLET]
+          description: Absent when payment is not required.
+        paymentAttemptId:
+          type: string
+          format: uuid
+          description: Absent when payment is not required.
+        order:
+          $ref: '../../../api/openapi.yaml#/components/schemas/Order'

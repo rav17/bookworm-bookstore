@@ -1,5 +1,6 @@
-// Member area: empty until the feature that owns it adds code (data-model section 6).
-@ApplicationModule(displayName = "Member")
+@ApplicationModule(
+        displayName = "Member",
+        allowedDependencies = {"cart::cart-transfer", "contract", "platform"})
 package com.bookworm.member;
 
 import org.springframework.modulith.ApplicationModule;

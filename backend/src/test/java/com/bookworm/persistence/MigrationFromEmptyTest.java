@@ -35,7 +35,7 @@ class MigrationFromEmptyTest extends DatabaseBackedTest {
     private static final long MIGRATION_BUDGET_NANOS = TimeUnit.MINUTES.toNanos(1);
 
     @Test
-    void appliesBaselineOnceToAnEmptyDatabaseAndRevokesPublicCreate() throws SQLException {
+    void appliesAllMigrationsOnceToAnEmptyDatabaseAndRevokesPublicCreate() throws SQLException {
         TestDatabases.Database database = database();
         String nonOwnerRole = "t073_non_owner_" + UUID.randomUUID().toString().replace("-", "");
 
@@ -53,8 +53,8 @@ class MigrationFromEmptyTest extends DatabaseBackedTest {
                 assertThat(first.isRunning()).isTrue();
                 JdbcTemplate jdbc = new JdbcTemplate(first.getBean(DataSource.class));
                 firstHistory = migrationHistory(jdbc);
-                assertAppliedBaseline(firstHistory);
-                assertThat(nonFlywayTableCount(jdbc)).isZero();
+                assertAppliedMigrations(firstHistory);
+                assertThat(nonFlywayTableCount(jdbc)).isEqualTo(47);
                 assertThat(hasSchemaCreate(jdbc, nonOwnerRole)).isFalse();
 
                 Flyway flyway = first.getBean(Flyway.class);
@@ -63,13 +63,13 @@ class MigrationFromEmptyTest extends DatabaseBackedTest {
                 assertThat(cleanFailure).isNotNull();
                 assertThat(cleanFailure.getMessage()).contains("flyway.cleanDisabled");
                 assertThat(migrationHistory(jdbc)).isEqualTo(firstHistory);
-                assertThat(nonFlywayTableCount(jdbc)).isZero();
+                assertThat(nonFlywayTableCount(jdbc)).isEqualTo(47);
 
                 long elapsedNanos = migrationApplied - startupStarted;
                 assertThat(elapsedNanos)
-                        .as("starting the application and applying V1 to an empty database")
+                        .as("starting the application and applying V1 through V10 to an empty database")
                         .isLessThanOrEqualTo(MIGRATION_BUDGET_NANOS);
-                LOG.info("T073 empty-database startup and V1 migration completed in {} ms",
+                LOG.info("T073 empty-database startup and V1-V10 migrations completed in {} ms",
                         TimeUnit.NANOSECONDS.toMillis(elapsedNanos));
             }
 
@@ -79,7 +79,7 @@ class MigrationFromEmptyTest extends DatabaseBackedTest {
 
                 assertThat(second.getBean(Flyway.class).info().pending()).isEmpty();
                 assertThat(migrationHistory(jdbc)).isEqualTo(firstHistory);
-                assertThat(nonFlywayTableCount(jdbc)).isZero();
+                assertThat(nonFlywayTableCount(jdbc)).isEqualTo(47);
             }
         } finally {
             executeAsDatabaseOwner(database, "DROP ROLE IF EXISTS " + nonOwnerRole);
@@ -114,8 +114,8 @@ class MigrationFromEmptyTest extends DatabaseBackedTest {
                 """);
     }
 
-    private static void assertAppliedBaseline(List<Map<String, Object>> history) {
-        assertThat(history).hasSize(1);
+    private static void assertAppliedMigrations(List<Map<String, Object>> history) {
+        assertThat(history).hasSize(10);
         assertThat(history.get(0))
                 .containsEntry("version", "1")
                 .containsEntry("description", "baseline")
@@ -123,6 +123,69 @@ class MigrationFromEmptyTest extends DatabaseBackedTest {
                 .containsEntry("script", "V1__baseline.sql")
                 .containsEntry("success", true);
         assertThat(history.get(0).get("checksum")).isNotNull();
+        assertThat(history.get(1))
+                .containsEntry("version", "2")
+                .containsEntry("description", "member access")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V2__member_access.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(1).get("checksum")).isNotNull();
+        assertThat(history.get(2))
+                .containsEntry("version", "3")
+                .containsEntry("description", "catalogue")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V3__catalogue.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(2).get("checksum")).isNotNull();
+        assertThat(history.get(3))
+                .containsEntry("version", "4")
+                .containsEntry("description", "catalogue demo data")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V4__catalogue_demo_data.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(3).get("checksum")).isNotNull();
+        assertThat(history.get(4))
+                .containsEntry("version", "5")
+                .containsEntry("description", "cart pricing")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V5__cart_pricing.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(4).get("checksum")).isNotNull();
+        assertThat(history.get(5))
+                .containsEntry("version", "6")
+                .containsEntry("description", "orders")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V6__orders.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(5).get("checksum")).isNotNull();
+        assertThat(history.get(6))
+                .containsEntry("version", "7")
+                .containsEntry("description", "payments")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V7__payments.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(6).get("checksum")).isNotNull();
+        assertThat(history.get(7))
+                .containsEntry("version", "8")
+                .containsEntry("description", "cancel return shipping")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V8__cancel_return_shipping.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(7).get("checksum")).isNotNull();
+        assertThat(history.get(8))
+                .containsEntry("version", "9")
+                .containsEntry("description", "return decision idempotency")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V9__return_decision_idempotency.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(8).get("checksum")).isNotNull();
+        assertThat(history.get(9))
+                .containsEntry("version", "10")
+                .containsEntry("description", "personalisation engagement")
+                .containsEntry("type", "SQL")
+                .containsEntry("script", "V10__personalisation_engagement.sql")
+                .containsEntry("success", true);
+        assertThat(history.get(9).get("checksum")).isNotNull();
     }
 
     private static int nonFlywayTableCount(JdbcTemplate jdbc) {

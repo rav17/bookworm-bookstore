@@ -4,6 +4,7 @@ import static com.bookworm.support.ProblemAssertions.problem;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -57,6 +58,65 @@ class SecurityDenyByDefaultTest {
                 .andReturn();
 
         assertThat(result.getRequest().getSession(false)).as("session after anonymous GET").isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "/api/v1/categories",
+        "/api/v1/publishers",
+        "/api/v1/books",
+        "/api/v1/books/40000000-0000-0000-0000-000000000001",
+        "/api/v1/books/40000000-0000-0000-0000-000000000001/reviews",
+        "/api/v1/books/40000000-0000-0000-0000-000000000001/related",
+        "/api/v1/home"
+    })
+    @DisplayName("only the exact catalogue read operations are public")
+    void catalogueReadsArePublicWithoutCreatingASession(String path) throws Exception {
+        MvcResult result = mockMvc.perform(get(path)).andReturn();
+
+        assertThat(result.getResponse().getStatus()).as(path).isNotIn(401, 403);
+        assertThat(result.getRequest().getSession(false)).as("session after anonymous catalogue GET")
+                .isNull();
+    }
+
+    @Test
+    @DisplayName("the cart read is public and does not create an anonymous session")
+    void guestCartReadIsPublicWithoutCreatingASession() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v1/cart")).andReturn();
+
+        assertThat(result.getResponse().getStatus()).isNotEqualTo(401);
+        assertThat(result.getRequest().getSession(false)).isNull();
+    }
+
+    @Test
+    @DisplayName("guest cart item writes are public when the CSRF cookie/header pair is valid")
+    void guestCartMutationIsPublicWithValidCsrf() throws Exception {
+        String path = "/api/v1/cart/items/60000000-0000-0000-0000-000000000001";
+        MvcResult result = mockMvc.perform(put(path)
+                        .with(CsrfCookie.valid())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\":1}"))
+                .andReturn();
+
+        assertThat(result.getResponse().getStatus()).isNotEqualTo(401);
+        assertThat(result.getRequest().getSession(false)).isNull();
+    }
+
+    @Test
+    @DisplayName("coupon preview remains member-only")
+    void couponPreviewRequiresAuthentication() throws Exception {
+        mockMvc.perform(put("/api/v1/cart/coupon")
+                        .with(CsrfCookie.valid())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"demo\"}"))
+                .andExpect(problem(ErrorCode.AUTHENTICATION_REQUIRED));
+    }
+
+    @Test
+    @DisplayName("a similarly named but unlisted catalogue path remains protected")
+    void unlistedCataloguePathRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/books-admin"))
+                .andExpect(problem(ErrorCode.AUTHENTICATION_REQUIRED));
     }
 
     @Test

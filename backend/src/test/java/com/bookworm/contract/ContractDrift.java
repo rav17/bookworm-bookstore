@@ -1,6 +1,7 @@
 package com.bookworm.contract;
 
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
@@ -73,14 +74,16 @@ final class ContractDrift {
     }
 
     /**
-     * The operations that declare an empty security list, which is the contract's deliberate "public"
-     * marker. An absent entry is not public: the contract check rejects it, and deny by default applies.
+     * Operations with no security requirement or an explicit anonymous alternative are reachable without
+     * credentials. An absent entry is not public: the contract check rejects it, and deny by default applies.
      */
     static Set<Endpoint> publicOperations(Path contract) {
         Set<Endpoint> found = new TreeSet<>();
         read(contract).getPaths().forEach((path, item) ->
                 item.readOperationsMap().forEach((method, operation) -> {
-                    if (operation.getSecurity() != null && operation.getSecurity().isEmpty()) {
+                    if (operation.getSecurity() != null
+                            && (operation.getSecurity().isEmpty()
+                                    || operation.getSecurity().stream().anyMatch(SecurityRequirement::isEmpty))) {
                         found.add(new Endpoint(method.name(), path));
                     }
                 }));

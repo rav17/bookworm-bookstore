@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
@@ -34,6 +35,67 @@ class ContractValidityTest {
     }
 
     @Test
+    @DisplayName("optional-session catalogue and review reads allow both a session and anonymous access")
+    void optionalSessionReadsDeclareBothSecurityAlternatives() {
+        OpenAPI api = readContract(CONTRACT);
+
+        for (String path : List.of(
+                "/api/v1/books",
+                "/api/v1/books/{bookId}",
+                "/api/v1/books/{bookId}/reviews",
+                "/api/v1/books/{bookId}/related",
+                "/api/v1/home")) {
+            Operation operation = api.getPaths().get(path).getGet();
+            assertThat(operation.getSecurity()).as(path).hasSize(2);
+            assertThat(operation.getSecurity()).as(path).anySatisfy(requirement ->
+                    assertThat(requirement).containsKey("sessionCookie"));
+            assertThat(operation.getSecurity()).as(path).anySatisfy(requirement ->
+                    assertThat(requirement).isEmpty());
+        }
+    }
+
+    @Test
+    @DisplayName("orders operations declare member security, idempotency, bounded history, and stable errors")
+    void ordersContractIsComplete() {
+        OpenAPI api = readContract(CONTRACT);
+
+        assertThat(api.getPaths()).containsKeys(
+                "/api/v1/checkout/quote",
+                "/api/v1/orders",
+                "/api/v1/orders/{orderId}",
+                "/api/v1/orders/{orderId}/buy-again");
+
+        Operation quote = api.getPaths().get("/api/v1/checkout/quote").getGet();
+        assertThat(quote.getSecurity()).isNotEmpty();
+        assertThat(quote.getParameters())
+                .anySatisfy(parameter -> assertThat(parameter.getName()).isEqualTo("addressId"));
+        assertThat(quote.getResponses()).containsKey("200");
+
+        PathItem orders = api.getPaths().get("/api/v1/orders");
+        Operation place = orders.getPost();
+        assertThat(place.getDescription()).contains("CSRF cookie/header");
+        Parameter idempotencyKey = place.getParameters().stream()
+                .filter(parameter -> "Idempotency-Key".equals(parameter.getName()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(idempotencyKey.getRequired()).isTrue();
+        assertThat(idempotencyKey.getSchema().getPattern())
+                .startsWith("^\"")
+                .contains("[0-9a-fA-F]{8}")
+                .endsWith("\"$");
+        assertThat(place.getResponses()).containsKeys("201", "422");
+        assertThat(orders.getGet().getParameters())
+                .filteredOn(parameter -> "size".equals(parameter.getName()))
+                .singleElement()
+                .satisfies(parameter -> assertThat(parameter.getSchema().getMaximum()).isEqualByComparingTo("100"));
+
+        Operation buyAgain = api.getPaths().get("/api/v1/orders/{orderId}/buy-again").getPost();
+        assertThat(buyAgain.getResponses()).containsKeys("200", "409", "422");
+        assertThat(api.getComponents().getSchemas().get("ErrorCode").getEnum())
+                .contains("IDEMPOTENCY_KEY_REUSED", "BUY_AGAIN_UNAVAILABLE");
+    }
+
+    @Test
     @DisplayName("a broken $ref is reported, so a bad reference cannot pass unnoticed")
     void brokenReferenceIsReported() throws IOException {
         Path broken = variant(text -> text.replace("#/components/schemas/HealthStatus", "#/components/schemas/Nope"));
@@ -54,12 +116,6 @@ class ContractValidityTest {
     @DisplayName("a security requirement inherited from the top level counts as declared")
     void inheritedSecurityIsAccepted() throws IOException {
         Path inherited = variant(text -> text.replaceFirst("(?m)^\\s*security: \\[]\\R", "")
-                .replaceFirst("(?m)^components:\\R", "components:\n"
-                        + "  securitySchemes:\n"
-                        + "    sessionCookie:\n"
-                        + "      type: apiKey\n"
-                        + "      in: cookie\n"
-                        + "      name: JSESSIONID\n")
                 .replaceFirst("(?m)^paths:", "security:\n  - sessionCookie: []\npaths:"));
 
         assertThat(problemsIn(inherited)).isEmpty();
@@ -84,16 +140,13 @@ class ContractValidityTest {
 
     /** Every problem the build should refuse; empty means the contract is acceptable. */
     private static List<String> problemsIn(Path contract) {
-        ParseOptions options = new ParseOptions();
-        options.setResolve(true);
-        // A file URI keeps the path valid when it contains spaces.
-        SwaggerParseResult result = new OpenAPIV3Parser().readLocation(contract.toUri().toString(), null, options);
+        SwaggerParseResult parsed = parse(contract);
 
         List<String> problems = new ArrayList<>();
-        if (result.getMessages() != null) {
-            result.getMessages().forEach(message -> problems.add("parser: " + message));
+        if (parsed.getMessages() != null) {
+            parsed.getMessages().forEach(message -> problems.add("parser: " + message));
         }
-        OpenAPI api = result.getOpenAPI();
+        OpenAPI api = parsed.getOpenAPI();
         if (api == null) {
             problems.add("the contract could not be parsed at all");
             return problems;
@@ -115,6 +168,17 @@ class ContractValidityTest {
             }
         }
         return problems;
+    }
+
+    private static OpenAPI readContract(Path contract) {
+        return parse(contract).getOpenAPI();
+    }
+
+    private static SwaggerParseResult parse(Path contract) {
+        ParseOptions options = new ParseOptions();
+        options.setResolve(true);
+        // A file URI keeps the path valid when it contains spaces.
+        return new OpenAPIV3Parser().readLocation(contract.toUri().toString(), null, options);
     }
 
     // An empty list (security: []) is a deliberate "public" declaration; only an absent entry is a gap.

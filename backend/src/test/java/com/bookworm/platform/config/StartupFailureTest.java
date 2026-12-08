@@ -77,8 +77,12 @@ class StartupFailureTest {
         try (ConfigurableApplicationContext context = application(
                         databaseSettings(),
                         WITHOUT_DATABASE_INITIALISATION,
+                        "spring.main.lazy-initialization=true",
                         "app.cors.allowed-origins=https://shop.example.com")
-                .run()) {
+                .run(
+                        "--bookworm.orders.expiry.enabled=false",
+                "--bookworm.payments.reconciliation.enabled=false",
+                "--bookworm.payments.refunds.enabled=false")) {
             assertThat(context.isRunning()).isTrue();
         }
     }

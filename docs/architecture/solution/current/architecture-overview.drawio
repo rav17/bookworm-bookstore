@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram id="solution-architecture-overview" name="Architecture Overview">
+    <mxGraphModel dx="1150" dy="1060" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1150" pageHeight="1060" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Book Worm - Current Architecture (F-001 through F-008)" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#1B1F24;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1070" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="client" value="Browser / API client" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="25" y="155" width="140" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="backend-boundary" value="Book Worm Backend — one Spring Boot deployable" style="swimlane;startSize=36;horizontal=1;rounded=1;fillColor=#F7F8FA;strokeColor=#D5DAE1;fontColor=#1B1F24;fontSize=14;fontStyle=1;whiteSpace=wrap;html=1;container=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="210" y="90" width="760" height="750" as="geometry"/>
+        </mxCell>
+        <mxCell id="security" value="Web security and request handling&lt;br&gt;&lt;small&gt;Explicit public routes, session, CSRF, CORS, security headers and member ownership&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="35" y="65" width="680" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="api-adapters" value="Member + catalogue + engagement + Cart + Orders + Payments + shipping HTTP adapters&lt;br&gt;&lt;small&gt;Generated OpenAPI interfaces; public reads, member operations and trusted routes&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="500" y="190" width="215" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="member-usecases" value="Member use cases&lt;br&gt;&lt;small&gt;Accounts, profiles, addresses&lt;br&gt;Ownership checks; sign-in transfers guest basket&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="500" y="305" width="215" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="catalogue-usecases" value="Catalogue read use cases&lt;br&gt;&lt;small&gt;Browse, search, details, related titles and curated home; public / entitlement access policy&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="35" y="305" width="180" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="engagement-usecases" value="Engagement use cases&lt;br&gt;&lt;small&gt;Order-history recommendations, reviews, wishlist and writer follows&lt;br&gt;Consumes named Catalog / Order APIs&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="250" y="305" width="230" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="persistence" value="Member + Engagement repositories&lt;br&gt;&lt;small&gt;Spring Data JPA and JDBC&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="500" y="440" width="215" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="catalogue-persistence" value="Catalogue repositories&lt;br&gt;&lt;small&gt;JDBC projections, book access grants and curated JPA mappings&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="35" y="440" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="module-note" value="F-008 uses preconfigured entitlements; no grant issuance, moderation, external recommendation provider, or F-009 UI. Review aggregates remain separate from curated F-003 ratings. Payments use a mock gateway; shipping / return operations are manual." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=11;align=left;spacing=8;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="250" y="630" width="230" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="health" value="Platform health&lt;br&gt;&lt;small&gt;Controller, cached readiness,&lt;br&gt;database probe&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="35" y="190" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="docs" value="Local API documentation&lt;br&gt;&lt;small&gt;Swagger UI + build-time&lt;br&gt;contract copy&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="260" y="165" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="migrations" value="Startup schema control&lt;br&gt;&lt;small&gt;Flyway V1-V10&lt;br&gt;Hibernate validation&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="260" y="440" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="cart-usecases" value="Cart application services&lt;br&gt;&lt;small&gt;Guest / member baskets; Catalog-owned current offers&lt;br&gt;Pricing, coupon and points previews&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="250" y="540" width="230" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="cart-persistence" value="Cart persistence&lt;br&gt;&lt;small&gt;Member basket / selections; guest basket in HttpSession&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="500" y="540" width="215" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="order-usecases" value="Orders application services&lt;br&gt;&lt;small&gt;Checkout, private history, cancellation and returns&lt;br&gt;Expiry, refunds, fulfillment and member-scoped purchase signals&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="250" y="430" width="230" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="payment-usecases" value="Payment application services&lt;br&gt;&lt;small&gt;Mock token payments, idempotency, refunds and reconciliation&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="35" y="540" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="order-persistence" value="Order persistence&lt;br&gt;&lt;small&gt;Snapshots, lifecycle, returns and refund work&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="35" y="630" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="shipping-usecases" value="Shipping services&lt;br&gt;&lt;small&gt;Quotes, manual shipment / return progress and instructions&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
+          <mxGeometry x="500" y="630" width="215" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="database" value="PostgreSQL&lt;br&gt;&lt;small&gt;Member, catalogue, entitlement, review, wishlist, writer-follow, cart, order, payment and shipping data&lt;/small&gt;" style="shape=cylinder3;boundedLbl=1;size=15;whiteSpace=wrap;html=1;fillColor=#F3EEFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="480" y="850" width="200" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="security-health" value="Public health" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.13;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="security" target="health">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="security-docs" value="Local profile only" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.46;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="security" target="docs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="health-database" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.2;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="health" target="database">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="335" y="380"/>
+              <mxPoint x="200" y="380"/>
+              <mxPoint x="200" y="810"/>
+              <mxPoint x="520" y="810"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="migrations-database" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="migrations" target="database">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="610"/>
+              <mxPoint x="700" y="800"/>
+              <mxPoint x="580" y="800"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="client-security" value="HTTP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="client" target="security">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="security-api" value="API routes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.84;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="security" target="api-adapters">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="api-usecases" value="Delegate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="api-adapters" target="member-usecases">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="api-engagement-usecases" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="api-adapters" target="engagement-usecases">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="320"/>
+              <mxPoint x="700" y="440"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api-catalogue-usecases" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="api-adapters" target="catalogue-usecases">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="670" y="350"/>
+              <mxPoint x="425" y="350"/>
+              <mxPoint x="425" y="420"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="engagement-catalogue-boundary" value="catalog::engagement" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="engagement-usecases" target="catalogue-usecases">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="engagement-order-boundary" value="order::engagement" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="engagement-usecases" target="order-usecases">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="engagement-persistence" value="Read / write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="engagement-usecases" target="persistence">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="440"/>
+              <mxPoint x="700" y="570"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api-order-usecases" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0;exitY=0.5;entryX=1;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="api-adapters" target="order-usecases">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="320"/>
+              <mxPoint x="700" y="520"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api-cart-usecases" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="api-adapters" target="cart-usecases">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="320"/>
+              <mxPoint x="940" y="600"/>
+              <mxPoint x="690" y="600"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="member-cart-transfer" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="member-usecases" target="cart-usecases">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="440"/>
+              <mxPoint x="700" y="670"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="order-member-address" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="order-usecases" target="member-usecases">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="order-catalogue-stock" value="Stock" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="order-usecases" target="catalogue-usecases">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="order-cart" value="Cart API" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="order-usecases" target="cart-usecases">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="payment-order-context" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="payment-usecases" target="order-usecases">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="445" y="670"/>
+              <mxPoint x="445" y="560"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="order-shipping" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="order-usecases" target="shipping-usecases">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="560"/>
+              <mxPoint x="700" y="760"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="order-usecases-persistence" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0;exitY=1;entryX=1;entryY=0.5;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="order-usecases" target="order-persistence">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="620"/>
+              <mxPoint x="440" y="760"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="usecases-persistence" value="Read / write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="member-usecases" target="persistence">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="catalogue-usecases-persistence" value="Read only" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="catalogue-usecases" target="catalogue-persistence">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="cart-usecases-persistence" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cart-usecases" target="cart-persistence">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="cart-catalogue-read" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cart-usecases" target="catalogue-usecases">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="670"/>
+              <mxPoint x="440" y="440"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="persistence-database" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0.8;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="persistence" target="database">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="960" y="570"/>
+              <mxPoint x="960" y="810"/>
+              <mxPoint x="640" y="810"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="catalogue-persistence-database" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.3;entryY=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="catalogue-persistence" target="database">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="220" y="640"/><mxPoint x="220" y="820"/><mxPoint x="540" y="820"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cart-persistence-database" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0.7;entryY=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cart-persistence" target="database">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="670"/>
+              <mxPoint x="940" y="830"/>
+              <mxPoint x="620" y="830"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="order-persistence-database" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="order-persistence" target="database">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend" value="Solid arrows: request/persistence interactions; dashed: startup schema control. Cart previews do not redeem benefits or reserve stock. Orders reserve reviewed stock and benefits; unpaid reservations expire. This responsibility overview is not production topology or a complete authentication sequence." style="text;whiteSpace=wrap;html=1;align=center;fontSize=14;strokeColor=none;fillColor=none;fontColor=#5A626E;" vertex="1" parent="1">
+          <mxGeometry x="150" y="970" width="900" height="65" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

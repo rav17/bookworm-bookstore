@@ -32,6 +32,12 @@ final class ProblemAccessDeniedHandler implements AccessDeniedHandler {
             throws IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         boolean anonymous = authentication == null || trustResolver.isAnonymous(authentication);
-        problems.write(anonymous ? ErrorCode.AUTHENTICATION_REQUIRED : ErrorCode.ACCESS_DENIED, request, response);
+        boolean publicAuthenticationRequest = request.getMethod().equals("POST")
+                && (request.getRequestURI().endsWith("/api/v1/members")
+                        || request.getRequestURI().endsWith("/api/v1/auth/session"));
+        ErrorCode code = publicAuthenticationRequest
+                ? ErrorCode.ACCESS_DENIED
+                : anonymous ? ErrorCode.AUTHENTICATION_REQUIRED : ErrorCode.ACCESS_DENIED;
+        problems.write(code, request, response);
     }
 }

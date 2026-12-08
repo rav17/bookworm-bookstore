@@ -39,10 +39,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
             "BOOKWORM_DB_URL=jdbc:postgresql://127.0.0.1:1/none?connectTimeout=3",
             "BOOKWORM_DB_USER=bookworm_app",
             "BOOKWORM_DB_PASSWORD=test-password",
+            "bookworm.orders.expiry.enabled=false",
+            "bookworm.payments.reconciliation.enabled=false",
+            "bookworm.payments.refunds.enabled=false",
             "spring.autoconfigure.exclude="
                     + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,"
                     + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
                     + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration",
+            "spring.main.lazy-initialization=true",
             "server.max-http-request-header-size=8KB"
         })
 @Import({FixtureController.class, FixtureSecurityConfig.class, ContainerLevelErrorTest.ErrorDispatchTestConfig.class})

@@ -36,7 +36,7 @@ class FailedMigrationTest extends DatabaseBackedTest {
     private static final String FIXTURE_LOCATIONS = "classpath:db/migration,classpath:fixture-migrations";
 
     @Test
-    void failedVersionTwoLeavesBaselineAndRetryWithoutFixtureSucceeds(CapturedOutput output) throws SQLException {
+    void failedVersionElevenLeavesSchemaAndRetryWithoutFixtureSucceeds(CapturedOutput output) throws SQLException {
         TestDatabases.Database database = database();
 
         Throwable migrationFailure = startupFailure(database, FIXTURE_LOCATIONS);
@@ -44,18 +44,40 @@ class FailedMigrationTest extends DatabaseBackedTest {
         assertThat(migrationFailure).isNotNull();
         String reportedFailure = operatorVisibleFailure(migrationFailure, output).replace("\\\"", "\"");
         assertThat(reportedFailure)
-                .contains("Failed to execute script V2__failing_fixture.sql")
-                .contains("Migration of schema \"public\" to version \"2 - failing fixture\" failed!");
+                .contains("Failed to execute script V11__failing_fixture.sql")
+                .contains("Migration of schema \"public\" to version \"11 - failing fixture\" failed!");
 
         List<MigrationState> historyAfterFailure = migrationHistory(database);
-        LOG.info("T076 migration history after failed V2: {}", historyAfterFailure);
-        assertThat(historyAfterFailure).containsExactly(new MigrationState("1", true));
+        LOG.info("T076 migration history after failed V10: {}", historyAfterFailure);
+        assertThat(historyAfterFailure)
+                .containsExactly(
+                        new MigrationState("1", true),
+                        new MigrationState("2", true),
+                        new MigrationState("3", true),
+                        new MigrationState("4", true),
+                        new MigrationState("5", true),
+                        new MigrationState("6", true),
+                        new MigrationState("7", true),
+                        new MigrationState("8", true),
+                        new MigrationState("9", true),
+                        new MigrationState("10", true));
 
         try (ConfigurableApplicationContext context = startApplication(database, null)) {
             assertThat(context.isRunning()).isTrue();
             List<MigrationState> historyAfterRetry = migrationHistory(database);
             LOG.info("T076 migration history after retry without fixture location: {}", historyAfterRetry);
-            assertThat(historyAfterRetry).containsExactly(new MigrationState("1", true));
+            assertThat(historyAfterRetry)
+                    .containsExactly(
+                            new MigrationState("1", true),
+                            new MigrationState("2", true),
+                            new MigrationState("3", true),
+                            new MigrationState("4", true),
+                            new MigrationState("5", true),
+                            new MigrationState("6", true),
+                            new MigrationState("7", true),
+                            new MigrationState("8", true),
+                            new MigrationState("9", true),
+                            new MigrationState("10", true));
         }
     }
 

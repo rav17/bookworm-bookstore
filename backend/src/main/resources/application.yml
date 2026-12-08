@@ -1,6 +1,11 @@
 spring:
   application:
     name: bookworm-backend
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
   datasource:
     url: ${BOOKWORM_DB_URL}
     username: ${BOOKWORM_DB_USER}
@@ -39,6 +44,33 @@ swagger-ui:
 server:
   server-header: ""
   max-http-request-header-size: 8KB
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${BOOKWORM_SESSION_COOKIE_SECURE:true}
+
+bookworm:
+  cart:
+    pricing:
+      tax-rate: 0.122
+      physical-delivery-fee: 40.00
+      free-delivery-threshold: 499.00
+      coupon-max-failed-attempts: 5
+      coupon-attempt-window-seconds: 900
+  orders:
+    expiry:
+      enabled: true
+      fixed-delay: PT1M
+      batch-size: 100
+  payments:
+    reconciliation:
+      enabled: true
+      fixed-delay: PT1M
+      batch-size: 100
+  shipping:
+    estimate-days-by-pin-prefix: {}
 
 logging:
   structured:

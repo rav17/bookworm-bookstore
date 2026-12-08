@@ -1,0 +1,384 @@
+openapi: 3.1.0
+info:
+  title: Book Worm Cart API proposal
+  version: 0.1.0
+  description: |
+    Reviewable F-004 contract proposal. The production source of truth remains
+    the repository-root api/openapi.yaml. Cart reads are available to guests
+    and signed-in members; state-changing calls require the existing XSRF cookie
+    and matching X-XSRF-TOKEN header. Every response includes X-Correlation-Id
+    and errors use RFC 9457 Problem Details. The server derives owner and all prices.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Cart
+    description: Guest-session and member-owned cart preview.
+paths:
+  /api/v1/cart:
+    get:
+      tags: [Cart]
+      operationId: getCart
+      summary: Read the current guest or member cart and current price preview
+      description: No cart or owner identifier is accepted from the caller.
+      security:
+        - sessionCookie: []
+        - {}
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/cart/items/{bookFormatId}:
+    parameters:
+      - name: bookFormatId
+        in: path
+        required: true
+        description: Catalogue format-offer UUID, not a cart or owner ID.
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [Cart]
+      operationId: setCartItemQuantity
+      summary: Set the desired quantity of one format in the current cart
+      description: |
+        PUT is replay-safe: quantity is the desired final quantity, not an
+        increment. The client must not submit price, stock, owner, or totals.
+        A cart-time stock check is advisory and never reserves stock.
+      security:
+        - sessionCookie: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCartItemQuantity'
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Cart]
+      operationId: removeCartItem
+      summary: Remove one format from the current cart
+      security:
+        - sessionCookie: []
+        - {}
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/cart/coupon:
+    put:
+      tags: [Cart]
+      operationId: setCartCoupon
+      summary: Preview one eligible coupon on the current member cart
+      description: Invalid attempts are rate-limited. Applying a coupon does not redeem it.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCartCoupon'
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Cart]
+      operationId: clearCartCoupon
+      summary: Clear the coupon selection from the current member cart
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/cart/points:
+    put:
+      tags: [Cart]
+      operationId: setCartPoints
+      summary: Preview a whole number of the current member's own gift points
+      description: Selection is not a debit. The server validates current balance and payable.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCartPoints'
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Cart]
+      operationId: clearCartPoints
+      summary: Clear the gift-points selection from the current member cart
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    SetCartItemQuantity:
+      type: object
+      additionalProperties: false
+      required: [quantity]
+      properties:
+        quantity:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Desired final quantity for this format, not a quantity delta.
+    SetCartCoupon:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+    SetCartPoints:
+      type: object
+      additionalProperties: false
+      required: [points]
+      properties:
+        points:
+          type: integer
+          format: int64
+          minimum: 1
+    Problem:
+      type: object
+      required: [type, title, status, code, correlationId]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          enum: [AUTHENTICATION_REQUIRED, INVALID_CREDENTIALS, ACCESS_DENIED, VALIDATION_FAILED, MALFORMED_REQUEST, UNSUPPORTED_MEDIA_TYPE, METHOD_NOT_ALLOWED, NOT_FOUND, RESOURCE_CONFLICT, PAYLOAD_TOO_LARGE, SERVICE_UNAVAILABLE, INTERNAL_ERROR, NOT_ACCEPTABLE, REQUEST_TIMEOUT, TOO_MANY_REQUESTS]
+        correlationId:
+          type: string
+          pattern: '^[A-Za-z0-9._-]{8,64}$'
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: INR
+    CartLine:
+      type: object
+      additionalProperties: false
+      required: [bookId, bookFormatId, formatCode, quantity, unitPrice, lineTotal, physical, available]
+      properties:
+        bookId:
+          type: string
+          format: uuid
+        bookFormatId:
+          type: string
+          format: uuid
+        formatCode:
+          type: string
+          maxLength: 32
+        quantity:
+          type: integer
+          format: int64
+          minimum: 1
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        lineTotal:
+          $ref: '#/components/schemas/Money'
+        physical:
+          type: boolean
+        available:
+          type: boolean
+          description: False if current book stock is below the requested quantity; exact stock is never exposed.
+    CartTotals:
+      type: object
+      additionalProperties: false
+      required: [subtotal, tax, delivery, couponDiscount, pointsValue, payable]
+      properties:
+        subtotal:
+          $ref: '#/components/schemas/Money'
+        tax:
+          $ref: '#/components/schemas/Money'
+        delivery:
+          $ref: '#/components/schemas/Money'
+        couponDiscount:
+          $ref: '#/components/schemas/Money'
+        pointsValue:
+          $ref: '#/components/schemas/Money'
+        payable:
+          $ref: '#/components/schemas/Money'
+    Cart:
+      type: object
+      additionalProperties: false
+      required: [items, itemCount, totals]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLine'
+        itemCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Sum of all line quantities.
+        couponCode:
+          type: string
+          maxLength: 64
+        couponEligible:
+          type: boolean
+          description: Present only with a selected coupon. False retains the code but applies zero savings; cart edits remain available.
+        pointsSelected:
+          type: integer
+          format: int64
+          minimum: 0
+        availablePoints:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9223372036854775807
+          description: Present only for the authenticated member who owns this cart.
+        pointsEligible:
+          type: boolean
+          description: Present only for a nonzero selection. False retains the selection but applies zero points; cart edits remain available.
+        totals:
+          $ref: '#/components/schemas/CartTotals'
+  responses:
+    Cart:
+      description: Current or updated cart with recalculated price preview. Empty carts have zero totals.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Cart'
+    BadRequest:
+      description: Invalid request or criteria; Problem Details response.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Authentication required for member-only benefits.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Format or coupon is not available.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Stock increase rejected, concurrent member-cart update, or ineligible benefit; Problem Details response.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Coupon attempts are rate-limited; Problem Details response.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: Unexpected failure; Problem Details response contains no internal detail.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  headers:
+    CorrelationId:
+      description: Correlation identifier for this response.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._-]{8,64}$'
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID

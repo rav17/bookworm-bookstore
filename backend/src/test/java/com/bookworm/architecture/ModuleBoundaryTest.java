@@ -20,9 +20,11 @@ class ModuleBoundaryTest {
             "member", "Member",
             "store", "Store",
             "catalog", "Catalog",
+            "cart", "Cart",
             "order", "Order",
             "payment", "Payment",
-            "shipping", "Shipping");
+            "shipping", "Shipping",
+            "engagement", "Engagement");
 
     private static final Map<String, String> SHARED_AREAS = Map.of(
             "platform", "Platform",
@@ -38,11 +40,102 @@ class ModuleBoundaryTest {
     }
 
     @Test
-    @DisplayName("the modules are exactly the six business areas plus platform and contract")
+    @DisplayName("the modules are exactly the eight business areas plus platform and contract")
     void detectedModulesAreTheAgreedAreas() {
         assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
                 .containsExactlyInAnyOrder(
-                        "member", "store", "catalog", "order", "payment", "shipping", "platform", "contract");
+                        "member", "store", "catalog", "cart", "order", "payment", "shipping", "engagement",
+                        "platform", "contract");
+    }
+
+    @Test
+    @DisplayName("Cart depends on Catalog and Member depends on Cart")
+    void cartAndMemberDependenciesAreExplicit() {
+        ApplicationModule cart = modules.getModuleByName("cart").orElseThrow();
+        ApplicationModule member = modules.getModuleByName("member").orElseThrow();
+
+        assertThat(cart.getDirectDependencies(modules).containsModuleNamed("catalog")).isTrue();
+        assertThat(member.getDirectDependencies(modules).containsModuleNamed("cart")).isTrue();
+    }
+
+    @Test
+    @DisplayName("Order uses only named Cart, Catalog, and Member APIs and exposes its payment seam")
+    void orderDependenciesUseNamedInterfaces() {
+        ApplicationModule order = modules.getModuleByName("order").orElseThrow();
+
+        assertThat(order.getNamedInterfaces().getByName("payment-confirmation")).isPresent();
+        assertThat(order.getNamedInterfaces().getByName("refund-work")).isPresent();
+        assertThat(modules.getModuleByName("cart")
+                        .orElseThrow()
+                        .getNamedInterfaces()
+                        .getByName("order-checkout"))
+                .isPresent();
+        assertThat(modules.getModuleByName("catalog")
+                        .orElseThrow()
+                        .getNamedInterfaces()
+                        .getByName("order-stock"))
+                .isPresent();
+        assertThat(modules.getModuleByName("member")
+                        .orElseThrow()
+                        .getNamedInterfaces()
+                        .getByName("order-address"))
+                .isPresent();
+
+        assertThat(order.getAllowedDependencies(modules).stream()
+                        .map(dependency -> {
+                            var namedInterface = dependency.getTargetNamedInterface();
+                            return dependency.getTargetModule().getIdentifier()
+                                    + (namedInterface.isNamed() ? "::" + namedInterface.getName() : "");
+                        }))
+                .containsExactlyInAnyOrder(
+                        "cart::order-checkout",
+                        "catalog::order-stock",
+                        "member::order-address",
+                        "shipping::fulfillment",
+                        "contract",
+                        "platform");
+    }
+
+    @Test
+    @DisplayName("Payment uses only named Order confirmation/refund-work, Contract, and Platform APIs")
+    void paymentDependenciesUseNamedInterfaces() {
+        ApplicationModule payment = modules.getModuleByName("payment").orElseThrow();
+        ApplicationModule order = modules.getModuleByName("order").orElseThrow();
+
+        assertThat(payment.getNamedInterfaces().getByName("refunds")).isPresent();
+        assertThat(payment.getAllowedDependencies(modules).stream()
+                        .map(dependency -> {
+                            var namedInterface = dependency.getTargetNamedInterface();
+                            return dependency.getTargetModule().getIdentifier()
+                                    + (namedInterface.isNamed() ? "::" + namedInterface.getName() : "");
+                        }))
+                .containsExactlyInAnyOrder(
+                        "order::payment-confirmation", "order::refund-work", "contract", "platform");
+        assertThat(order.getDirectDependencies(modules).containsModuleNamed("payment")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Engagement depends only on the approved Catalog and Order named APIs")
+    void engagementDependenciesUseNamedInterfaces() {
+        ApplicationModule engagement = modules.getModuleByName("engagement").orElseThrow();
+
+        assertThat(modules.getModuleByName("catalog")
+                        .orElseThrow()
+                        .getNamedInterfaces()
+                        .getByName("engagement"))
+                .isPresent();
+        assertThat(modules.getModuleByName("order")
+                        .orElseThrow()
+                        .getNamedInterfaces()
+                        .getByName("engagement"))
+                .isPresent();
+        assertThat(engagement.getAllowedDependencies(modules).stream()
+                        .map(dependency -> {
+                            var namedInterface = dependency.getTargetNamedInterface();
+                            return dependency.getTargetModule().getIdentifier()
+                                    + (namedInterface.isNamed() ? "::" + namedInterface.getName() : "");
+                        }))
+                .containsExactlyInAnyOrder("catalog::engagement", "order::engagement", "contract", "platform");
     }
 
     @Test

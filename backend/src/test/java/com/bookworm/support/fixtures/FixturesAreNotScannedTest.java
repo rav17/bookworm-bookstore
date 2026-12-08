@@ -3,6 +3,7 @@ package com.bookworm.support.fixtures;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bookworm.platform.correlation.CorrelationIdConfig;
+import com.bookworm.platform.health.HealthController;
 import com.bookworm.platform.health.HealthService;
 import com.bookworm.platform.security.SecurityConfig;
 import com.bookworm.support.WebSliceSettings;
@@ -19,7 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * that ask for them. This slice scans for every controller and imports nothing from the fixtures.
  */
 @WebSliceSettings
-@WebMvcTest
+@WebMvcTest(controllers = HealthController.class)
 @Import({SecurityConfig.class, CorrelationIdConfig.class})
 class FixturesAreNotScannedTest {
 

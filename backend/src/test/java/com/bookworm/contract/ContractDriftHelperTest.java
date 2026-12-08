@@ -126,7 +126,7 @@ class ContractDriftHelperTest {
     }
 
     @Test
-    @DisplayName("only an operation that declares an empty security list is public; a requirement or no entry is not")
+    @DisplayName("empty security lists and empty alternatives are public; secured or unmarked operations are not")
     void publicOperationsAreTheOnesDeclaringNoSecurity() throws IOException {
         Path mixed = Files.writeString(tempDir.resolve("mixed.yaml"), """
                 openapi: 3.0.3
@@ -153,6 +153,14 @@ class ContractDriftHelperTest {
                       responses:
                         '200':
                           description: ok
+                  /api/v1/books:
+                    get:
+                      security:
+                        - sessionCookie: []
+                        - {}
+                      responses:
+                        '200':
+                          description: ok
                   /api/v1/unmarked:
                     get:
                       responses:
@@ -160,7 +168,10 @@ class ContractDriftHelperTest {
                           description: ok
                 """);
 
-        assertThat(ContractDrift.publicOperations(mixed)).containsExactly(new Endpoint("GET", "/api/v1/health"));
+        assertThat(ContractDrift.publicOperations(mixed))
+                .containsExactlyInAnyOrder(
+                        new Endpoint("GET", "/api/v1/health"),
+                        new Endpoint("GET", "/api/v1/books"));
     }
 
     private Path contract() throws IOException {

@@ -36,12 +36,17 @@ class ProblemFactoryTest {
     // data-model.md section 4: one fixed HTTP status per code
     private static final Map<ErrorCode, HttpStatus> EXPECTED_STATUS = Map.ofEntries(
             Map.entry(ErrorCode.AUTHENTICATION_REQUIRED, HttpStatus.UNAUTHORIZED),
+            Map.entry(ErrorCode.INVALID_CREDENTIALS, HttpStatus.UNAUTHORIZED),
             Map.entry(ErrorCode.ACCESS_DENIED, HttpStatus.FORBIDDEN),
+            Map.entry(ErrorCode.IDEMPOTENCY_KEY_REUSED, HttpStatus.UNPROCESSABLE_ENTITY),
+            Map.entry(ErrorCode.PAYMENT_IN_PROGRESS, HttpStatus.CONFLICT),
+            Map.entry(ErrorCode.BUY_AGAIN_UNAVAILABLE, HttpStatus.CONFLICT),
             Map.entry(ErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST),
             Map.entry(ErrorCode.MALFORMED_REQUEST, HttpStatus.BAD_REQUEST),
             Map.entry(ErrorCode.UNSUPPORTED_MEDIA_TYPE, HttpStatus.UNSUPPORTED_MEDIA_TYPE),
             Map.entry(ErrorCode.METHOD_NOT_ALLOWED, HttpStatus.METHOD_NOT_ALLOWED),
             Map.entry(ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND),
+            Map.entry(ErrorCode.RESOURCE_CONFLICT, HttpStatus.CONFLICT),
             Map.entry(ErrorCode.PAYLOAD_TOO_LARGE, HttpStatus.CONTENT_TOO_LARGE),
             Map.entry(ErrorCode.SERVICE_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE),
             Map.entry(ErrorCode.INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR),
@@ -60,6 +65,17 @@ class ProblemFactoryTest {
     @DisplayName("the expected-status table covers every ErrorCode, so a new code forces a decision here")
     void tableCoversEveryCode() {
         assertThat(EXPECTED_STATUS.keySet()).isEqualTo(new HashSet<>(Arrays.asList(ErrorCode.values())));
+    }
+
+    @Test
+    @DisplayName("orders conflict codes have stable and distinct titles")
+    void orderErrorCodesHaveStableTitles() {
+        assertThat(ProblemFactory.titleOf(ErrorCode.IDEMPOTENCY_KEY_REUSED))
+                .isEqualTo("Idempotency key reused");
+        assertThat(ProblemFactory.titleOf(ErrorCode.BUY_AGAIN_UNAVAILABLE))
+                .isEqualTo("Buy Again unavailable");
+        assertThat(ProblemFactory.titleOf(ErrorCode.PAYMENT_IN_PROGRESS))
+                .isEqualTo("Payment in progress");
     }
 
     @ParameterizedTest
@@ -174,6 +190,20 @@ class ProblemFactoryTest {
                 .andExpect(jsonPath("$.properties").doesNotExist());
     }
 
+    @Test
+    @DisplayName("an in-flight payment uses the stable 409 Problem Details code")
+    void paymentInProgressExceptionHasStableProblem() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new PaymentInProgressController())
+                .setControllerAdvice(new ApiExceptionHandler())
+                .build();
+
+        mockMvc.perform(get("/payment-in-progress"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("PAYMENT_IN_PROGRESS"))
+                .andExpect(jsonPath("$.title").value("Payment in progress"));
+    }
+
     @RestController
     static class ProbeController {
 
@@ -181,6 +211,15 @@ class ProblemFactoryTest {
         ResponseEntity<ProblemDetail> probe(jakarta.servlet.http.HttpServletRequest request) {
             ProblemDetail problem = ProblemFactory.create(ErrorCode.NOT_FOUND, request);
             return ResponseEntity.status(problem.getStatus()).body(problem);
+        }
+    }
+
+    @org.springframework.web.bind.annotation.RestController
+    static class PaymentInProgressController {
+
+        @org.springframework.web.bind.annotation.GetMapping("/payment-in-progress")
+        void paymentInProgress() {
+            throw new PaymentInProgressException();
         }
     }
 }

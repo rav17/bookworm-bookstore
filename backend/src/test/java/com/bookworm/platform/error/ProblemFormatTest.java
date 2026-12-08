@@ -106,6 +106,8 @@ class ProblemFormatTest {
                         () -> get("/fixture/protected").accept(MediaType.APPLICATION_XML)),
                 row("an unexpected failure", ErrorCode.INTERNAL_ERROR,
                         () -> get("/fixture/boom")),
+                row("an unrelated data integrity failure", ErrorCode.INTERNAL_ERROR,
+                        () -> get("/fixture/integrity")),
                 row("a method-security denial raised inside MVC", ErrorCode.ACCESS_DENIED,
                         () -> get("/fixture/admin")),
                 row("an authentication failure raised inside MVC", ErrorCode.AUTHENTICATION_REQUIRED,

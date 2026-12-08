@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Book Worm API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Backend API for the Book Worm e-bookstore. This is the source of truth for the
     service: controllers implement interfaces generated from this file, and the build
@@ -13,8 +13,13 @@ info:
     value is replaced by a generated one, so the header is intentionally not declared as
     a request parameter.
 
-    Access is deny-by-default: an operation is public only when it declares
-    `security: []`.
+    Access is deny-by-default. An operation is anonymous-only when it declares
+    `security: []`; optional-session reads explicitly allow both a session and
+    an empty security requirement.
+
+    Cookie-authenticated state-changing requests require both the readable
+    `XSRF-TOKEN` cookie and a matching `X-XSRF-TOKEN` header. Public registration
+    and login are unauthenticated but still require this CSRF pair.
 
     Constraint for authors: keep to the OpenAPI 3.0-compatible subset (no type arrays,
     `webhooks`, `$ref` siblings, `oneOf`/`anyOf`, callbacks) until the code generator's
@@ -25,6 +30,38 @@ servers:
 tags:
   - name: Platform
     description: Service-level operations that are not part of a business area.
+  - name: Members
+    description: Member accounts and member-owned delivery addresses.
+  - name: Addresses
+    description: Member-owned delivery address operations.
+  - name: Authentication
+    description: Cookie-backed member authentication and CSRF bootstrap.
+  - name: Catalogue
+    description: Public categories, publishers, books, related titles, and curated home sections.
+  - name: Cart
+    description: Guest-session and member-owned cart preview.
+  - name: Checkout
+    description: Member-only checkout review.
+  - name: Orders
+    description: Member-owned orders and order history.
+  - name: Cancellations
+    description: Owner-scoped order cancellation and refund progress.
+  - name: Returns
+    description: Owner-scoped return requests and trusted return decisions.
+  - name: Outbound Shipping Operations
+    description: Trusted manual outbound shipment progress.
+  - name: Return Operations
+    description: Trusted manual return shipment progress and goods decisions.
+  - name: Payments
+    description: Token-only mock payments for member-owned pending orders.
+  - name: Reviews
+    description: Purchase-eligible member reviews and public review summaries.
+  - name: Recommendations
+    description: Member-specific order-history recommendations.
+  - name: Wishlist
+    description: Private member-owned saved books.
+  - name: Writer Follows
+    description: Private member-owned followed writers.
 paths:
   /api/v1/health:
     get:
@@ -50,6 +87,1602 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/orders/{orderId}/payments:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags:
+        - Payments
+      operationId: payForOrder
+      summary: Pay for or complete the authenticated member's pending order
+      description: |
+        Requires the authenticated order owner, the CSRF cookie/header pair,
+        and a member-scoped Idempotency-Key. The server uses the recorded
+        order amount and currency. For a positive amount, the request body
+        must include a supported method and an opaque token. For a zero
+        payable order, the body may be omitted and the order is confirmed
+        without a gateway call or payment attempt; if a body is supplied, it
+        must be empty. Never send PAN, CVV, expiry, amount, owner, or status
+        fields. A same-key replay returns or reconciles the original operation;
+        any replacement token is ignored.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Random UUID identifying this member's intended payment operation; quoted UUID on the wire.
+          schema:
+            type: string
+            pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+          example: '"018f0000-0000-7000-8000-000000000003"'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '200':
+          description: Payment succeeded, was declined, was not required, or the order was already expired.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '202':
+          description: Payment or late-success compensation is still processing.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The original request is still in progress or the order cannot accept payment. An in-flight request uses Problem.code PAYMENT_IN_PROGRESS.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: The key was already used with different order or method instructions.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/csrf:
+    get:
+      tags:
+        - Authentication
+      operationId: getCsrfToken
+      summary: Bootstrap the SPA CSRF cookie
+      description: |
+        Public and safe. Returns no session credential or member data. The server
+        sets a readable XSRF-TOKEN cookie; clients echo its value in X-XSRF-TOKEN
+        on every state-changing request, including registration and login.
+      security: []
+      responses:
+        '204':
+          description: CSRF cookie issued or refreshed; no response body.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            Set-Cookie:
+              description: Readable XSRF-TOKEN cookie; never a session credential.
+              schema:
+                type: string
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members:
+    post:
+      tags:
+        - Members
+      operationId: registerMember
+      summary: Register a customer account
+      description: Public registration always assigns CUSTOMER. Contact email is optional, unverified, and not an account identifier. Requires the CSRF cookie/header pair.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterMemberRequest'
+      responses:
+        '201':
+          description: Customer account created.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              description: URI of the created member profile.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/auth/session:
+    post:
+      tags:
+        - Authentication
+      operationId: createSession
+      summary: Authenticate a member and create a server-side session
+      description: |
+        Invalid username and password have the same generic 401 response.
+        The session identifier is an HttpOnly cookie and is never returned in
+        the response body. The caller must send the CSRF cookie/header pair.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest'
+      responses:
+        '200':
+          description: Authentication succeeded.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            Set-Cookie:
+              description: HttpOnly server-side session cookie; Secure outside local HTTP; SameSite=Lax.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - Authentication
+      operationId: logout
+      summary: Invalidate the current authenticated session
+      description: Requires an authenticated session and a valid CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: Session invalidated and authentication/CSRF state cleared.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            Set-Cookie:
+              description: Expired session cookie.
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me:
+    get:
+      tags:
+        - Members
+      operationId: getCurrentMember
+      summary: Read the authenticated member's own profile
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Current member profile.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me/recommendations:
+    get:
+      tags:
+        - Recommendations
+      operationId: listMemberRecommendations
+      summary: Recommend books using only the signed-in member's eligible order history
+      description: |
+        Requires the authenticated member session. If no eligible personalized
+        results remain, returns the existing curated RECOMMENDED books as a
+        fallback. This does not modify the F-003 home section.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Deterministically ordered recommendations or curated fallback.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me/wishlist:
+    get:
+      tags:
+        - Wishlist
+      operationId: listMemberWishlist
+      summary: List the signed-in member's saved books
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+      responses:
+        '200':
+          description: The caller's wishlist in stable saved order.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me/wishlist/{bookId}:
+    parameters:
+      - name: bookId
+        in: path
+        required: true
+        description: UUID of the saved book.
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags:
+        - Wishlist
+      operationId: addBookToWishlist
+      summary: Add a book to the signed-in member's wishlist
+      description: Requires an authenticated member session and the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The book is saved; repeating the request has no additional effect.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Wishlist
+      operationId: removeBookFromWishlist
+      summary: Remove a book from the signed-in member's wishlist
+      description: Requires an authenticated member session and the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The book is absent from the wishlist; repeating the request has no additional effect.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me/writers:
+    get:
+      tags:
+        - Writer Follows
+      operationId: listFollowedWriters
+      summary: List the signed-in member's followed writers
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+      responses:
+        '200':
+          description: The caller's followed writers in stable follow order.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriterSummaryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me/writers/{writerId}:
+    parameters:
+      - name: writerId
+        in: path
+        required: true
+        description: UUID of the writer.
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags:
+        - Writer Follows
+      operationId: followWriter
+      summary: Follow a writer for the signed-in member
+      description: Requires an authenticated member session and the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The writer is followed; repeating the request has no additional effect.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Writer Follows
+      operationId: unfollowWriter
+      summary: Remove a writer from the signed-in member's followed list
+      description: Requires an authenticated member session and the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The writer is absent from the list; repeating the request has no additional effect.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me/addresses:
+    get:
+      tags:
+        - Addresses
+      operationId: listMemberAddresses
+      summary: List the authenticated member's delivery addresses
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Addresses owned by the authenticated member.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryAddress'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+        - Addresses
+      operationId: createMemberAddress
+      summary: Add a delivery address for the authenticated member
+      description: Requires the authenticated member's `address:manage` authority and the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryAddressInput'
+      responses:
+        '201':
+          description: Address created for the authenticated member.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              description: URI of the created address.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAddress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me/addresses/{addressId}:
+    parameters:
+      - name: addressId
+        in: path
+        required: true
+        description: UUID of the address. It does not grant access to another member's data.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Addresses
+      operationId: getMemberAddress
+      summary: Read one address owned by the authenticated member
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Owned address.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAddress'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+        - Addresses
+      operationId: updateMemberAddress
+      summary: Update an address owned by the authenticated member
+      description: At least one updatable field is required. ID, owner, default flag, and timestamps are not writable here. Requires the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryAddressPatch'
+      responses:
+        '200':
+          description: Updated owned address.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAddress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Addresses
+      operationId: deleteMemberAddress
+      summary: Delete an address owned by the authenticated member
+      description: Deleting the default does not select another address. Requires the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: Address deleted.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/members/me/addresses/{addressId}/default:
+    parameters:
+      - name: addressId
+        in: path
+        required: true
+        description: UUID of an address owned by the authenticated member.
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags:
+        - Addresses
+      operationId: setDefaultMemberAddress
+      summary: Make an owned address the member's default
+      description: Idempotent. At most one address per member is default. Requires the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The selected address is now the sole default, unless it was already default.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAddress'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/categories:
+    get:
+      tags:
+        - Catalogue
+      operationId: listCategories
+      summary: List the approved catalogue categories
+      security: []
+      responses:
+        '200':
+          description: The 20 approved categories in display order.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryList'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/publishers:
+    get:
+      tags:
+        - Catalogue
+      operationId: listPublishers
+      summary: List publishers available for catalogue browsing
+      security: []
+      responses:
+        '200':
+          description: Publishers in display order.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublisherList'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/books:
+    get:
+      tags:
+        - Catalogue
+      operationId: searchBooks
+      summary: Search public books and books accessible to the signed-in member
+      description: |
+        Price bounds are inclusive and are evaluated against the same format as
+        the optional format filter. Without a format filter, a book matches when
+        any of its format prices falls within the requested range. The summary
+        startingPrice is the lowest listed format price. Every sort has a book
+        identifier tiebreaker. Invalid ranges and unsupported sort values return 400.
+        Entitlement-only books are returned only to members with an active explicit grant.
+      security:
+        - sessionCookie: []
+        - {}
+      parameters:
+        - $ref: '#/components/parameters/query'
+        - $ref: '#/components/parameters/categoryId'
+        - $ref: '#/components/parameters/publisherId'
+        - $ref: '#/components/parameters/language'
+        - $ref: '#/components/parameters/format'
+        - $ref: '#/components/parameters/minPrice'
+        - $ref: '#/components/parameters/maxPrice'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: A page of matching books.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/books/{bookId}:
+    get:
+      tags:
+        - Catalogue
+      operationId: getBook
+      summary: Read a public or caller-authorized book
+      description: |
+        Public books remain readable anonymously. An entitlement-only book
+        requires an active grant; absent and inaccessible books share the same 404 response.
+      security:
+        - sessionCookie: []
+        - {}
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: UUID of the book.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Book details visible to the caller. Optional curated values are omitted when unavailable.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/books/{bookId}/reviews:
+    parameters:
+      - name: bookId
+        in: path
+        required: true
+        description: UUID of the reviewed book.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Reviews
+      operationId: listBookReviews
+      summary: Read public reviews and the current review aggregate for a visible book
+      description: |
+        Public-book reviews are readable without a session. An entitlement-only
+        book requires an active grant. Responses contain no member identifiers
+        or private profile data.
+      security:
+        - sessionCookie: []
+        - {}
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+      responses:
+        '200':
+          description: Current review summary and one page of public reviews.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags:
+        - Reviews
+      operationId: submitBookReview
+      summary: Submit the member's one current review for a purchased book
+      description: |
+        Requires an authenticated member session, CSRF cookie/header pair,
+        and a qualifying non-cancelled purchase of the book. One current
+        review per member/book is enforced; a duplicate submission returns
+        409. Review text is optional and limited to 100 characters. Accepted
+        reviews are immediately visible.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookReviewWrite'
+      responses:
+        '201':
+          description: Review accepted and visible immediately.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/books/{bookId}/related:
+    get:
+      tags:
+        - Catalogue
+      operationId: listRelatedBooks
+      summary: List related books visible to the caller
+      description: |
+        Returns an empty list when the visible book has no related titles;
+        excludes the source book and inaccessible entitlement-only books.
+      security:
+        - sessionCookie: []
+        - {}
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          description: UUID of the source book.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Related books in curated display order.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookSummaryList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/home:
+    get:
+      tags:
+        - Catalogue
+      operationId: getCatalogueHome
+      summary: Read curated catalogue home sections
+      description: Curated sections omit books the caller cannot access and omit sections with no eligible books.
+      security:
+        - sessionCookie: []
+        - {}
+      responses:
+        '200':
+          description: Curated home sections and their books.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/cart:
+    get:
+      tags:
+        - Cart
+      operationId: getCart
+      summary: Read the current guest or member cart and current price preview
+      description: No cart or owner identifier is accepted from the caller.
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/cart/items/{bookFormatId}:
+    parameters:
+      - name: bookFormatId
+        in: path
+        required: true
+        description: Catalogue format-offer UUID, not a cart or owner ID.
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags:
+        - Cart
+      operationId: setCartItemQuantity
+      summary: Set the desired quantity of one format in the current cart
+      description: |
+        PUT is replay-safe: quantity is the desired final quantity, not an
+        increment. The client must not submit price, stock, owner, or totals.
+        A cart-time stock check is advisory and never reserves stock. Requires
+        the CSRF cookie/header pair.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCartItemQuantity'
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags:
+        - Cart
+      operationId: removeCartItem
+      summary: Remove one format from the current cart
+      description: Requires the CSRF cookie/header pair.
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/cart/coupon:
+    put:
+      tags:
+        - Cart
+      operationId: setCartCoupon
+      summary: Preview one eligible coupon on the current member cart
+      description: Invalid attempts are rate-limited. Applying a coupon does not redeem it.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCartCoupon'
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags:
+        - Cart
+      operationId: clearCartCoupon
+      summary: Clear the coupon selection from the current member cart
+      description: Requires the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/cart/points:
+    put:
+      tags:
+        - Cart
+      operationId: setCartPoints
+      summary: Preview a whole number of the current member's own gift points
+      description: Selection is not a debit. The server validates current balance and payable.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCartPoints'
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags:
+        - Cart
+      operationId: clearCartPoints
+      summary: Clear the gift-points selection from the current member cart
+      description: Requires the CSRF cookie/header pair.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/checkout/quote:
+    get:
+      tags:
+        - Checkout
+      operationId: getCheckoutQuote
+      summary: Review current checkout terms without consuming stock or benefits
+      description: |
+        Requires the authenticated member session. If the basket contains a
+        physical format, addressId must identify an address owned by that
+        member. All price and eligibility values are computed by the server.
+        The reviewToken is a stale-review fingerprint, not an authorization
+        credential or trusted price.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: addressId
+          in: query
+          required: false
+          description: The member's saved delivery address; required for physical items.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Current itemized checkout quote; no state has been consumed.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutQuote'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/orders:
+    post:
+      tags:
+        - Orders
+      operationId: placeOrder
+      summary: Place the currently reviewed checkout
+      description: |
+        Requires an authenticated member session and the CSRF cookie/header
+        pair. The server recalculates the entire quote and rejects a stale
+        review. Repeating the same key and instructions returns the original
+        order; reusing the key with changed instructions returns 422. The
+        Idempotency-Key is a Structured Fields string; send a quoted UUID on
+        the wire, for example: "018f0000-0000-7000-8000-000000000001".
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: |
+            Random UUID string identifying this member's intended placement.
+            The wire value follows the Structured Fields string syntax.
+          schema:
+            type: string
+            pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+          example: '"018f0000-0000-7000-8000-000000000001"'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+      responses:
+        '201':
+          description: One pending-payment order was placed.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            Location:
+              description: URI of the created order.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: The key was already used with different instructions.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags:
+        - Orders
+      operationId: listOrders
+      summary: List the authenticated member's orders, newest first
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Only the authenticated member's orders.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/orders/{orderId}/cancellation:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Cancellations]
+      operationId: cancelOrder
+      summary: Cancel an eligible confirmed order
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Accepted cancellation or matching replay; order status is already cancelled.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCancellation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags: [Cancellations]
+      operationId: getOrderCancellation
+      summary: Read the authenticated owner's cancellation and refund progress
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Cancellation state and separate refund outcome.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCancellation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/orders/{orderId}/returns:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Returns]
+      operationId: requestOrderReturn
+      summary: Request a return for eligible physical quantities
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnRequestInput'
+      responses:
+        '201':
+          description: Return request and associated instructions created, or matching replay.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReturn'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      tags: [Returns]
+      operationId: listOrderReturns
+      summary: List return and refund progress for the authenticated owner's order
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Return requests, selected quantities, shipment progress, and refund outcomes.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReturnPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/operations/orders/{orderId}/shipment-events:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Outbound Shipping Operations]
+      operationId: recordShipmentProgress
+      summary: Record trusted manual outbound shipment progress
+      description: |
+        Requires the authenticated ADMIN role with authority shipping:manage.
+        No carrier integration is performed. Ordinary member identities must
+        never receive this authority.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipmentProgressInput'
+      responses:
+        '200':
+          description: Shipment progress recorded once and matching Order lifecycle updated.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentProgress'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/operations/returns/{returnId}/shipment-events:
+    parameters:
+      - name: returnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Return Operations]
+      operationId: recordReturnShipmentProgress
+      summary: Record trusted manual return-shipment progress
+      description: Requires the authenticated ADMIN role with authority shipping:manage.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnShipmentProgressInput'
+      responses:
+        '200':
+          description: Return-shipment progress recorded once.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReturn'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/operations/returns/{returnId}/decision:
+    parameters:
+      - name: returnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Return Operations]
+      operationId: decideReturnAcceptance
+      summary: Accept or reject goods received for a return
+      description: |
+        Requires the authenticated ADMIN role with authority shipping:manage.
+        Acceptance creates one refund-work item and re-credits proportional
+        points; shipment receipt alone does not initiate a refund.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+      responses:
+        '200':
+          description: Decision recorded; matching retries return the same decision.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReturn'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/orders/{orderId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Orders
+      operationId: getOrder
+      summary: Read the authenticated member's immutable order details
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Original order terms and status history.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/orders/{orderId}/buy-again:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags:
+        - Orders
+      operationId: buyAgain
+      summary: Add a confirmed order's formats to the current basket atomically
+      description: |
+        Requires the authenticated owner and the CSRF cookie/header pair.
+        Requires a member-scoped Idempotency-Key. Uses today's availability
+        and prices, copies no address or benefits, and creates no order. If any
+        line cannot be added in full, no cart line is changed.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Random key for this Buy Again operation; quoted UUID on the wire.
+          schema:
+            type: string
+            pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+          example: '"018f0000-0000-7000-8000-000000000002"'
+      responses:
+        '200':
+          description: Current basket after the all-or-nothing merge, or matching replay.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            Source order is not confirmed or one or more formats cannot be added in full.
+            For unavailable formats, Problem.code is BUY_AGAIN_UNAVAILABLE and
+            Problem.errors contains one entry per affected format ID, using a field
+            path of bookFormatId/<uuid> and a safe reason without the rejected value.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   headers:
     CorrelationId:
@@ -57,7 +1690,1142 @@ components:
       schema:
         type: string
         pattern: ^[A-Za-z0-9._-]{8,64}$
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Member-scoped quoted UUID Structured Fields string.
+      schema:
+        type: string
+        pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+    OperationsIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Operations-principal-scoped quoted UUID Structured Fields string.
+      schema:
+        type: string
+        pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+    query:
+      name: q
+      in: query
+      description: Case-insensitive substring search across title, author, and publisher; maximum 100 characters.
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+    categoryId:
+      name: categoryId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    publisherId:
+      name: publisherId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    language:
+      name: language
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 8
+    format:
+      name: format
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 32
+    minPrice:
+      name: minPrice
+      in: query
+      description: Inclusive minimum price in INR.
+      required: false
+      schema:
+        type: number
+        minimum: 0
+        multipleOf: 0.01
+    maxPrice:
+      name: maxPrice
+      in: query
+      description: Inclusive maximum price in INR.
+      required: false
+      schema:
+        type: number
+        minimum: 0
+        multipleOf: 0.01
+    page:
+      name: page
+      in: query
+      description: Zero-based page number.
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    size:
+      name: size
+      in: query
+      description: Maximum number of books in the page; values above 100 are rejected.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    sort:
+      name: sort
+      in: query
+      description: Allowed values are title ascending, price ascending, and price descending.
+      required: false
+      schema:
+        type: string
+        enum: ['title,asc', 'price,asc', 'price,desc']
+        default: 'title,asc'
   schemas:
+    SetCartItemQuantity:
+      type: object
+      additionalProperties: false
+      required: [quantity]
+      properties:
+        quantity:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Desired final quantity for this format, not a quantity delta.
+    SetCartCoupon:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+    SetCartPoints:
+      type: object
+      additionalProperties: false
+      required: [points]
+      properties:
+        points:
+          type: integer
+          format: int64
+          minimum: 1
+    CartLine:
+      type: object
+      additionalProperties: false
+      required: [bookId, bookFormatId, formatCode, quantity, unitPrice, lineTotal, physical, available]
+      properties:
+        bookId:
+          type: string
+          format: uuid
+        bookFormatId:
+          type: string
+          format: uuid
+        formatCode:
+          type: string
+          maxLength: 32
+        quantity:
+          type: integer
+          format: int64
+          minimum: 1
+        unitPrice:
+          $ref: '#/components/schemas/Price'
+        lineTotal:
+          $ref: '#/components/schemas/Price'
+        physical:
+          type: boolean
+        available:
+          type: boolean
+          description: False if current book stock is below the requested quantity; exact stock is never exposed.
+    CartTotals:
+      type: object
+      additionalProperties: false
+      required: [subtotal, tax, delivery, couponDiscount, pointsValue, payable]
+      properties:
+        subtotal:
+          $ref: '#/components/schemas/Price'
+        tax:
+          $ref: '#/components/schemas/Price'
+        delivery:
+          $ref: '#/components/schemas/Price'
+        couponDiscount:
+          $ref: '#/components/schemas/Price'
+        pointsValue:
+          $ref: '#/components/schemas/Price'
+        payable:
+          $ref: '#/components/schemas/Price'
+    Cart:
+      type: object
+      additionalProperties: false
+      required: [items, itemCount, totals]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLine'
+        itemCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Sum of all line quantities.
+        totals:
+         $ref: '#/components/schemas/CartTotals'
+        couponCode:
+          type: string
+          maxLength: 64
+        couponEligible:
+          type: boolean
+          description: Present only with a selected coupon. False retains the code but applies zero savings; cart edits remain available.
+        pointsSelected:
+          type: integer
+          format: int64
+          minimum: 0
+        availablePoints:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9223372036854775807
+          description: Present only for the authenticated member who owns this cart.
+        pointsEligible:
+          type: boolean
+          description: Present only for a nonzero selection. False retains the selection but applies zero points; cart edits remain available.
+    CheckoutQuote:
+      type: object
+      additionalProperties: false
+      required: [reviewToken, items, totals, currency]
+      properties:
+        reviewToken:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          maxLength: 64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        totals:
+          $ref: '#/components/schemas/PriceBreakdown'
+        deliveryAddress:
+          $ref: '#/components/schemas/AddressSnapshot'
+        deliveryEstimate:
+          $ref: '#/components/schemas/DeliveryEstimate'
+        currency:
+          type: string
+          enum: [INR]
+    PlaceOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [reviewToken]
+      properties:
+        reviewToken:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          maxLength: 64
+        addressId:
+          type: string
+          format: uuid
+          description: Required only when the current basket contains a physical format.
+    OrderPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+    Order:
+      type: object
+      additionalProperties: false
+      required: [id, placedAt, expiresAt, status, items, totals, currency, statusHistory]
+      properties:
+        id:
+          type: string
+          format: uuid
+        placedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [PENDING_PAYMENT, CONFIRMED, EXPIRED, SHIPPED, DELIVERED, CANCELLED]
+        estimatedDeliveryDate:
+          type: string
+          nullable: true
+          format: date
+          description: Server-derived approximate date snapshot; absent for digital-only or unavailable estimates.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        totals:
+          $ref: '#/components/schemas/PriceBreakdown'
+        currency:
+          type: string
+          enum: [INR]
+        deliveryAddress:
+          $ref: '#/components/schemas/AddressSnapshot'
+        statusHistory:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusChange'
+    DeliveryEstimate:
+      type: object
+      additionalProperties: false
+      required: [estimatedDeliveryDate, approximate]
+      properties:
+        estimatedDeliveryDate:
+          type: string
+          format: date
+        approximate:
+          type: boolean
+          default: true
+          description: This is a local estimate, not a delivery guarantee.
+    OrderCancellation:
+      type: object
+      additionalProperties: false
+      required: [orderId, status, acceptedAt, refundStatus, refundAmount, currencyCode]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [CANCELLED]
+        acceptedAt:
+          type: string
+          format: date-time
+        refundStatus:
+          type: string
+          enum: [NOT_REQUIRED, PENDING, PROCESSING, UNKNOWN, FAILED, SUCCEEDED]
+        refundAmount:
+          type: number
+          minimum: 0
+          description: Full original captured amount, including delivery, for an accepted cancellation.
+        currencyCode:
+          type: string
+          enum: [INR]
+    ReturnRequestInput:
+      type: object
+      additionalProperties: false
+      required: [reason, lines]
+      properties:
+        reason:
+          type: string
+          enum: [DAMAGED, DEFECTIVE, INCORRECT]
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [bookFormatId, quantity]
+            properties:
+              bookFormatId:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 2147483647
+    OrderReturn:
+      type: object
+      additionalProperties: false
+      required: [id, orderId, reason, status, requestedAt, lines, returnShipmentInstructions, refundStatus]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum: [DAMAGED, DEFECTIVE, INCORRECT]
+        status:
+          type: string
+          enum: [REQUESTED, IN_TRANSIT, RECEIVED, ACCEPTED, REJECTED, REFUND_PENDING, REFUNDED]
+        requestedAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [bookFormatId, requestedQuantity]
+            properties:
+              bookFormatId:
+                type: string
+                format: uuid
+              requestedQuantity:
+                type: integer
+                minimum: 1
+              acceptedQuantity:
+                type: integer
+                nullable: true
+                minimum: 0
+        returnShipmentStatus:
+          type: string
+          enum: [INSTRUCTIONS_ISSUED, IN_TRANSIT, RECEIVED, CLOSED]
+        returnShipmentInstructions:
+          type: string
+          maxLength: 2000
+          description: Configured local return instructions; contains no secret or carrier credential.
+        cashRefundAmount:
+          type: number
+          nullable: true
+          minimum: 0
+          description: Proportional cash amount after discount, tax, and points allocation; excludes delivery.
+        pointsRecredited:
+          type: integer
+          format: int64
+          nullable: true
+          minimum: 0
+          description: Proportional points re-credit after trusted acceptance.
+        refundStatus:
+          type: string
+          enum: [NOT_STARTED, NOT_REQUIRED, PENDING, PROCESSING, UNKNOWN, FAILED, SUCCEEDED]
+    OrderReturnPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderReturn'
+    ShipmentProgressInput:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [SHIPPED, DELIVERED]
+        reference:
+          type: string
+          maxLength: 100
+          description: Optional trusted manual reference; never a credential or secret.
+    ShipmentProgress:
+      type: object
+      additionalProperties: false
+      required: [orderId, status, occurredAt]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [SHIPPED, DELIVERED]
+        occurredAt:
+          type: string
+          format: date-time
+    ReturnShipmentProgressInput:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [IN_TRANSIT, RECEIVED]
+        reference:
+          type: string
+          maxLength: 100
+    ReturnDecisionInput:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [ACCEPTED, REJECTED]
+    PaymentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        method:
+          type: string
+          enum: [CREDIT_CARD, DEBIT_CARD, UPI, EXTERNAL_WALLET]
+        token:
+          type: string
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+          description: Transient opaque mock/provider token; never persist or log.
+    PaymentResult:
+      type: object
+      additionalProperties: false
+      required: [status, submissionId, amount, currency, order]
+      properties:
+        status:
+          type: string
+          enum: [SUCCEEDED, DECLINED, PROCESSING, NOT_REQUIRED, EXPIRED, COMPENSATION_PENDING, COMPENSATED]
+        submissionId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+          description: Server-recorded payable amount for this order payment operation.
+        currency:
+          type: string
+          enum: [INR]
+        method:
+          type: string
+          enum: [CREDIT_CARD, DEBIT_CARD, UPI, EXTERNAL_WALLET]
+          description: Absent when payment is not required.
+        paymentAttemptId:
+          type: string
+          format: uuid
+          description: Absent when payment is not required.
+        order:
+          $ref: '#/components/schemas/Order'
+    OrderLine:
+      type: object
+      additionalProperties: false
+      required: [bookFormatId, title, format, deliveryClass, quantity, unitPrice, lineTotal]
+      properties:
+        bookFormatId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 250
+        format:
+          type: string
+          maxLength: 32
+        deliveryClass:
+          type: string
+          enum: [PHYSICAL, DIGITAL]
+        quantity:
+          type: integer
+          format: int64
+          minimum: 1
+        unitPrice:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        lineTotal:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+    PriceBreakdown:
+      type: object
+      additionalProperties: false
+      required: [subtotal, tax, delivery, couponDiscount, pointsValue, payable]
+      properties:
+        subtotal:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        tax:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        delivery:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        couponDiscount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        pointsValue:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        payable:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+    AddressSnapshot:
+      type: object
+      additionalProperties: false
+      required: [recipientName, contactPhone, addressLine1, locality, region, postalCode, countryCode]
+      properties:
+        recipientName:
+          type: string
+          maxLength: 120
+        contactPhone:
+          type: string
+          maxLength: 32
+        addressLine1:
+          type: string
+          maxLength: 200
+        addressLine2:
+          type: string
+          maxLength: 200
+        locality:
+          type: string
+          maxLength: 120
+        region:
+          type: string
+          maxLength: 120
+        postalCode:
+          type: string
+          maxLength: 32
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+    StatusChange:
+      type: object
+      additionalProperties: false
+      required: [status, changedAt]
+      properties:
+        status:
+          type: string
+          enum: [PENDING_PAYMENT, CONFIRMED, EXPIRED, SHIPPED, DELIVERED, CANCELLED]
+        changedAt:
+          type: string
+          format: date-time
+    Category:
+      type: object
+      additionalProperties: false
+      required: [id, name, slug, displayOrder]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          type: string
+          maxLength: 120
+        displayOrder:
+          type: integer
+          minimum: 0
+    CategoryList:
+      type: array
+      maxItems: 20
+      items:
+        $ref: '#/components/schemas/Category'
+    Publisher:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 160
+    PublisherList:
+      type: array
+      maxItems: 100
+      items:
+        $ref: '#/components/schemas/Publisher'
+    Price:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: INR
+    BookSummary:
+      type: object
+      additionalProperties: false
+      required: [id, title, authors, publisherName, startingPrice, available]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 250
+        authors:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 160
+        publisherName:
+          type: string
+          maxLength: 160
+        startingPrice:
+          $ref: '#/components/schemas/Price'
+        available:
+          type: boolean
+          description: True when the book has at least one available unit; exact stock quantity is not exposed.
+    BookSummaryList:
+      type: array
+      maxItems: 20
+      items:
+        $ref: '#/components/schemas/BookSummary'
+    BookPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems, totalPages, hasNext]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BookSummary'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNext:
+          type: boolean
+    RecommendationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BookSummary'
+    BookReviewWrite:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        reviewText:
+          type: string
+          maxLength: 100
+    BookReview:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        reviewText:
+          type: string
+          maxLength: 100
+    ReviewPage:
+      type: object
+      additionalProperties: false
+      required: [page, size, totalItems, totalPages, hasNext, items]
+      properties:
+        averageRating:
+          type: number
+          minimum: 1
+          maximum: 5
+          multipleOf: 0.01
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNext:
+          type: boolean
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BookReview'
+    WriterSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 160
+    WriterSummaryPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems, totalPages, hasNext]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/WriterSummary'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNext:
+          type: boolean
+    AuthorDetail:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 160
+        biography:
+          type: string
+          maxLength: 5000
+          description: Omitted when no biography is configured; the consumer indicates it is unavailable.
+    BookFormat:
+      type: object
+      additionalProperties: false
+      required: [id, format, price]
+      properties:
+        id:
+          type: string
+          format: uuid
+        format:
+          type: string
+          maxLength: 32
+        price:
+          $ref: '#/components/schemas/Price'
+    BookDetail:
+      type: object
+      additionalProperties: false
+      required: [id, title, description, authors, formats, genres, language, publisher, available]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 250
+        description:
+          type: string
+          maxLength: 10000
+        authors:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/AuthorDetail'
+        formats:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/BookFormat'
+        genres:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 100
+        language:
+          type: string
+          maxLength: 8
+        publisher:
+          $ref: '#/components/schemas/Publisher'
+        rating:
+          type: number
+          minimum: 0
+          maximum: 5
+          multipleOf: 0.1
+          description: Omitted when no curated rating is configured; the consumer must identify it as unavailable.
+        copiesSold:
+          type: integer
+          minimum: 0
+          description: Curated display value; omitted when not configured, and the consumer must identify it as unavailable.
+        tentativeDeliveryDate:
+          type: string
+          format: date
+          description: Catalogue-supplied estimate, never a guarantee. When omitted, the consumer must identify it as unavailable.
+        available:
+          type: boolean
+          description: True when the book has at least one available unit; exact stock quantity is not exposed.
+    HomeSection:
+      type: object
+      additionalProperties: false
+      required: [key, title, items]
+      properties:
+        key:
+          type: string
+          enum: [RECOMMENDED, BESTSELLERS, NEW_LAUNCHES]
+        title:
+          type: string
+          maxLength: 100
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/BookSummary'
+    HomeResponse:
+      type: object
+      additionalProperties: false
+      required: [sections]
+      properties:
+        sections:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/HomeSection'
+    RegisterMemberRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{1,30}[A-Za-z0-9]$'
+        password:
+          type: string
+          description: Must contain 15-128 Unicode code points. Preserve whitespace; no composition rules or silent truncation.
+          x-code-point-length:
+            min: 15
+            max: 128
+          x-field-extra-annotation: "@com.bookworm.platform.validation.CodePointLength(min = 15, max = 128)"
+        contactEmail:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+          description: Optional unverified contact only; may be shared and is not used to sign in or recover an account.
+    CreateSessionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{1,30}[A-Za-z0-9]$'
+        password:
+          type: string
+          description: Must contain 15-128 Unicode code points. Preserve whitespace exactly as registered.
+          x-code-point-length:
+            min: 15
+            max: 128
+          x-field-extra-annotation: "@com.bookworm.platform.validation.CodePointLength(min = 15, max = 128)"
+    MemberProfile:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - username
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          minLength: 3
+          maxLength: 32
+        contactEmail:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+    DeliveryAddressInput:
+      type: object
+      additionalProperties: false
+      required:
+        - recipientName
+        - contactPhone
+        - addressLine1
+        - locality
+        - region
+        - postalCode
+        - countryCode
+      properties:
+        recipientName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        contactPhone:
+          type: string
+          minLength: 1
+          maxLength: 32
+        addressLine1:
+          type: string
+          minLength: 1
+          maxLength: 200
+        addressLine2:
+          type: string
+          maxLength: 200
+          nullable: true
+        locality:
+          type: string
+          minLength: 1
+          maxLength: 120
+        region:
+          type: string
+          minLength: 1
+          maxLength: 120
+        postalCode:
+          type: string
+          minLength: 1
+          maxLength: 32
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: Uppercase ISO 3166-1 alpha-2 code.
+        label:
+          type: string
+          maxLength: 60
+          nullable: true
+    DeliveryAddressPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        recipientName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        contactPhone:
+          type: string
+          minLength: 1
+          maxLength: 32
+        addressLine1:
+          type: string
+          minLength: 1
+          maxLength: 200
+        addressLine2:
+          type: string
+          maxLength: 200
+          nullable: true
+        locality:
+          type: string
+          minLength: 1
+          maxLength: 120
+        region:
+          type: string
+          minLength: 1
+          maxLength: 120
+        postalCode:
+          type: string
+          minLength: 1
+          maxLength: 32
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+        label:
+          type: string
+          maxLength: 60
+          nullable: true
+    DeliveryAddress:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - recipientName
+        - contactPhone
+        - addressLine1
+        - locality
+        - region
+        - postalCode
+        - countryCode
+        - isDefault
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipientName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        contactPhone:
+          type: string
+          minLength: 1
+          maxLength: 32
+        addressLine1:
+          type: string
+          minLength: 1
+          maxLength: 200
+        addressLine2:
+          type: string
+          maxLength: 200
+          nullable: true
+        locality:
+          type: string
+          minLength: 1
+          maxLength: 120
+        region:
+          type: string
+          minLength: 1
+          maxLength: 120
+        postalCode:
+          type: string
+          minLength: 1
+          maxLength: 32
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+        label:
+          type: string
+          maxLength: 60
+          nullable: true
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     HealthStatus:
       type: object
       required:
@@ -72,12 +2840,17 @@ components:
       description: Stable machine-readable error code. Codes are never renamed or reused.
       enum:
         - AUTHENTICATION_REQUIRED
+        - INVALID_CREDENTIALS
         - ACCESS_DENIED
         - VALIDATION_FAILED
         - MALFORMED_REQUEST
         - UNSUPPORTED_MEDIA_TYPE
         - METHOD_NOT_ALLOWED
         - NOT_FOUND
+        - RESOURCE_CONFLICT
+        - PAYMENT_IN_PROGRESS
+        - IDEMPOTENCY_KEY_REUSED
+        - BUY_AGAIN_UNAVAILABLE
         - PAYLOAD_TOO_LARGE
         - SERVICE_UNAVAILABLE
         - INTERNAL_ERROR
@@ -133,6 +2906,15 @@ components:
           items:
             $ref: '#/components/schemas/FieldError'
   responses:
+    Cart:
+      description: Current or updated cart with recalculated price preview. Empty carts have zero totals.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Cart'
     BadRequest:
       description: The request is malformed or fails validation.
       headers:
@@ -147,6 +2929,38 @@ components:
       headers:
         X-Correlation-Id:
           $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InvalidCredentials:
+      description: Username or password is invalid; the response does not distinguish the cause.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: A resource conflicts with an existing resource.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: The operation is rate-limited; retry after the indicated interval.
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+        Retry-After:
+          description: Delay in seconds before retrying.
+          schema:
+            type: integer
+            minimum: 1
       content:
         application/problem+json:
           schema:
@@ -215,3 +3029,9 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: Opaque HttpOnly server-side session cookie; never send as a JSON field.

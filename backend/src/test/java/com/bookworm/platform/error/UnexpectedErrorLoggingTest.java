@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -90,6 +91,30 @@ class UnexpectedErrorLoggingTest {
                 .toList();
         assertThat(structuredEvents).hasSize(1);
         assertThat(structuredEvents.get(0))
+                .contains("\"correlationId\":\"" + CORRELATION_ID + "\"")
+                .doesNotContain(FixtureController.SENTINEL, REQUEST_VALUE);
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    @DisplayName("unrelated integrity failures use the sanitized unexpected-error path")
+    void dataIntegrityFailureIsSanitized(CapturedOutput output) throws Exception {
+        MvcResult result = mockMvc.perform(get("/fixture/integrity")
+                        .header(CorrelationIds.HEADER, CORRELATION_ID)
+                        .param("private", REQUEST_VALUE))
+                .andExpect(problem(ErrorCode.INTERNAL_ERROR))
+                .andReturn();
+
+        assertThat(result.getResponse().getContentAsString())
+                .doesNotContain(FixtureController.SENTINEL, REQUEST_VALUE, "DataIntegrityViolationException");
+        assertThat(events.list).hasSize(1);
+        ILoggingEvent event = events.list.get(0);
+        assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+        assertThat(event.getMDCPropertyMap()).containsEntry(CorrelationIds.MDC_KEY, CORRELATION_ID);
+        String throwable = ThrowableProxyUtil.asString(event.getThrowableProxy());
+        assertThat(throwable).contains(DataIntegrityViolationException.class.getName());
+        assertThat(throwable).doesNotContain(FixtureController.SENTINEL, REQUEST_VALUE);
+        assertThat(output.getAll())
                 .contains("\"correlationId\":\"" + CORRELATION_ID + "\"")
                 .doesNotContain(FixtureController.SENTINEL, REQUEST_VALUE);
     }

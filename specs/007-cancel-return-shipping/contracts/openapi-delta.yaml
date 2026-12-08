@@ -1,0 +1,495 @@
+openapi: 3.1.0
+info:
+  title: F-007 API contract delta
+  version: 1.0.0
+  description: >
+    Design fragment to merge into api/openapi.yaml before implementation.
+    Existing security schemes, headers, and common Problem responses are reused.
+
+tags:
+  - name: Cancellations
+    description: Owner-scoped order cancellation and refund progress.
+  - name: Returns
+    description: Owner-scoped return requests and trusted return decisions.
+  - name: Outbound Shipping Operations
+    description: Trusted manual outbound shipment progress.
+  - name: Return Operations
+    description: Trusted manual return shipment progress and goods decisions.
+
+# Merge DeliveryEstimate into the existing CheckoutQuote schema as
+# deliveryEstimate, and add the nullable estimatedDeliveryDate field to Order.
+paths:
+  /api/v1/orders/{orderId}/cancellation:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Cancellations]
+      operationId: cancelOrder
+      summary: Cancel an eligible confirmed order
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Accepted cancellation or matching replay; order status is already cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCancellation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags: [Cancellations]
+      operationId: getOrderCancellation
+      summary: Read the authenticated owner's cancellation and refund progress
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Cancellation state and separate refund outcome.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCancellation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/orders/{orderId}/returns:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Returns]
+      operationId: requestOrderReturn
+      summary: Request a return for eligible physical quantities
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnRequestInput'
+      responses:
+        '201':
+          description: Return request and associated instructions created, or matching replay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReturn'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      tags: [Returns]
+      operationId: listOrderReturns
+      summary: List return and refund progress for the authenticated owner's order
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Return requests, selected quantities, shipment progress, and refund outcomes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReturnPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/operations/orders/{orderId}/shipment-events:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Outbound Shipping Operations]
+      operationId: recordShipmentProgress
+      summary: Record trusted manual outbound shipment progress
+      description: >
+        Requires the authenticated ADMIN role with authority shipping:manage.
+        No carrier integration is performed. Ordinary member identities must
+        never receive this authority.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipmentProgressInput'
+      responses:
+        '200':
+          description: Shipment progress recorded once and matching Order lifecycle updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentProgress'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/operations/returns/{returnId}/shipment-events:
+    parameters:
+      - name: returnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Return Operations]
+      operationId: recordReturnShipmentProgress
+      summary: Record trusted manual return-shipment progress
+      description: Requires the authenticated ADMIN role with authority shipping:manage.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnShipmentProgressInput'
+      responses:
+        '200':
+          description: Return-shipment progress recorded once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReturn'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/operations/returns/{returnId}/decision:
+    parameters:
+      - name: returnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Return Operations]
+      operationId: decideReturnAcceptance
+      summary: Accept or reject goods received for a return
+      description: >
+        Requires the authenticated ADMIN role with authority shipping:manage.
+        Acceptance creates one refund-work item and re-credits proportional
+        points; shipment receipt alone does not initiate a refund.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+      responses:
+        '200':
+          description: Decision recorded; matching retries return the same decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderReturn'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Idempotency key was reused with different instructions.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Member-scoped quoted UUID Structured Fields string.
+      schema:
+        type: string
+        pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+    OperationsIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Operations-principal-scoped quoted UUID Structured Fields string.
+      schema:
+        type: string
+        pattern: '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$'
+  schemas:
+    CheckoutQuote:
+      type: object
+      description: >
+        Merge this property into the existing CheckoutQuote schema; retain all
+        existing required fields and properties.
+      properties:
+        deliveryEstimate:
+          $ref: '#/components/schemas/DeliveryEstimate'
+    Order:
+      type: object
+      description: >
+        Merge this property into the existing Order schema; retain all existing
+        required fields and properties.
+      properties:
+        estimatedDeliveryDate:
+          type: string
+          nullable: true
+          format: date
+          description: Server-derived approximate date snapshot; absent for digital-only or unavailable estimates.
+    DeliveryEstimate:
+      type: object
+      additionalProperties: false
+      required:
+        - estimatedDeliveryDate
+        - approximate
+      properties:
+        estimatedDeliveryDate:
+          type: string
+          format: date
+        approximate:
+          type: boolean
+          default: true
+          description: This is a local estimate, not a delivery guarantee.
+    OrderCancellation:
+      type: object
+      additionalProperties: false
+      required:
+        - orderId
+        - status
+        - acceptedAt
+        - refundStatus
+        - refundAmount
+        - currencyCode
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [CANCELLED]
+        acceptedAt:
+          type: string
+          format: date-time
+        refundStatus:
+          type: string
+          enum: [NOT_REQUIRED, PENDING, PROCESSING, UNKNOWN, FAILED, SUCCEEDED]
+        refundAmount:
+          type: number
+          minimum: 0
+          description: Full original captured amount, including delivery, for an accepted cancellation.
+        currencyCode:
+          type: string
+          enum: [INR]
+    ReturnRequestInput:
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+        - lines
+      properties:
+        reason:
+          type: string
+          enum: [DAMAGED, DEFECTIVE, INCORRECT]
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [bookFormatId, quantity]
+            properties:
+              bookFormatId:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 2147483647
+    OrderReturn:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - orderId
+        - reason
+        - status
+        - requestedAt
+        - lines
+        - returnShipmentInstructions
+        - refundStatus
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum: [DAMAGED, DEFECTIVE, INCORRECT]
+        status:
+          type: string
+          enum: [REQUESTED, IN_TRANSIT, RECEIVED, ACCEPTED, REJECTED, REFUND_PENDING, REFUNDED]
+        requestedAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [bookFormatId, requestedQuantity]
+            properties:
+              bookFormatId:
+                type: string
+                format: uuid
+              requestedQuantity:
+                type: integer
+                minimum: 1
+              acceptedQuantity:
+                type: integer
+                nullable: true
+                minimum: 0
+        returnShipmentStatus:
+          type: string
+          enum: [INSTRUCTIONS_ISSUED, IN_TRANSIT, RECEIVED, CLOSED]
+        returnShipmentInstructions:
+          type: string
+          maxLength: 2000
+          description: Configured local return instructions; contains no secret or carrier credential.
+        cashRefundAmount:
+          type: number
+          nullable: true
+          minimum: 0
+          description: Proportional cash amount after discount, tax, and points allocation; excludes delivery.
+        pointsRecredited:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: Proportional points re-credit after trusted acceptance.
+        refundStatus:
+          type: string
+          enum: [NOT_STARTED, NOT_REQUIRED, PENDING, PROCESSING, UNKNOWN, FAILED, SUCCEEDED]
+    OrderReturnPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderReturn'
+    ShipmentProgressInput:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [SHIPPED, DELIVERED]
+        reference:
+          type: string
+          maxLength: 100
+          description: Optional trusted manual reference; never a credential or secret.
+    ShipmentProgress:
+      type: object
+      additionalProperties: false
+      required: [orderId, status, occurredAt]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [SHIPPED, DELIVERED]
+        occurredAt:
+          type: string
+          format: date-time
+    ReturnShipmentProgressInput:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [IN_TRANSIT, RECEIVED]
+        reference:
+          type: string
+          maxLength: 100
+    ReturnDecisionInput:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [ACCEPTED, REJECTED]

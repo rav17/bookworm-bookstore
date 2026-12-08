@@ -51,6 +51,7 @@ public final class ProblemFactory {
     private static Descriptor describe(ErrorCode code) {
         return switch (code) {
             case AUTHENTICATION_REQUIRED -> new Descriptor(HttpStatus.UNAUTHORIZED, "Authentication required");
+            case INVALID_CREDENTIALS -> new Descriptor(HttpStatus.UNAUTHORIZED, "Invalid credentials");
             case ACCESS_DENIED -> new Descriptor(HttpStatus.FORBIDDEN, "Access denied");
             case VALIDATION_FAILED -> new Descriptor(HttpStatus.BAD_REQUEST, "Request validation failed");
             case MALFORMED_REQUEST -> new Descriptor(HttpStatus.BAD_REQUEST, "Malformed request");
@@ -58,6 +59,10 @@ public final class ProblemFactory {
                 new Descriptor(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type");
             case METHOD_NOT_ALLOWED -> new Descriptor(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed");
             case NOT_FOUND -> new Descriptor(HttpStatus.NOT_FOUND, "Resource not found");
+            case RESOURCE_CONFLICT -> new Descriptor(HttpStatus.CONFLICT, "Resource conflict");
+            case PAYMENT_IN_PROGRESS -> new Descriptor(HttpStatus.CONFLICT, "Payment in progress");
+            case IDEMPOTENCY_KEY_REUSED -> new Descriptor(HttpStatus.UNPROCESSABLE_ENTITY, "Idempotency key reused");
+            case BUY_AGAIN_UNAVAILABLE -> new Descriptor(HttpStatus.CONFLICT, "Buy Again unavailable");
             case NOT_ACCEPTABLE -> new Descriptor(HttpStatus.NOT_ACCEPTABLE, "Not acceptable");
             case REQUEST_TIMEOUT -> new Descriptor(HttpStatus.REQUEST_TIMEOUT, "Request timeout");
             case PAYLOAD_TOO_LARGE -> new Descriptor(HttpStatus.CONTENT_TOO_LARGE, "Request body too large");
