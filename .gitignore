@@ -19,9 +19,11 @@ hs_err_pid*
 # Node / frontend
 node_modules/
 dist/
+build/
 coverage/
 playwright-report/
 test-results/
+frontend/e2e/.state/
 
 # IDE / OS
 .idea/

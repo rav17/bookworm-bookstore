@@ -1,0 +1,114 @@
+.product__authors {
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
+}
+
+.product__layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  margin-block: var(--space-6);
+}
+
+.product__description {
+  white-space: pre-line;
+}
+
+.product-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.product-facts__item {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-surface-raised);
+}
+
+@media (max-width: 30rem) {
+  .product-facts__item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+.product-facts dt {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.product-facts dd {
+  margin: 0;
+}
+
+.product__purchase {
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.add-to-basket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.add-to-basket .button {
+  align-self: flex-start;
+}
+
+.add-to-basket__quantity {
+  width: 8rem;
+}
+
+.add-to-basket__feedback:not(:empty) {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-success);
+}
+
+.add-to-basket__feedback p:last-child {
+  margin-bottom: 0;
+}
+
+.format-selector {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.format-selector__options {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.format-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.format-option__label {
+  font-weight: 600;
+}
+
+.format-option__price {
+  margin-left: auto;
+}
+
+.product__authors-section .author {
+  margin-bottom: var(--space-4);
+}

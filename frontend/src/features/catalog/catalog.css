@@ -1,0 +1,148 @@
+.home-hero {
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.quick-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 40rem;
+}
+
+.quick-search__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quick-search__row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.home-section,
+.related-books,
+.catalog-results {
+  margin-block: var(--space-8);
+}
+
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-grid > li {
+  display: flex;
+}
+
+.book-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.book-card p {
+  margin: 0;
+}
+
+.book-card__title {
+  font-size: 1.1rem;
+  margin: 0 0 var(--space-1);
+}
+
+.book-card__title a {
+  display: inline-block;
+  min-height: 1.5rem;
+}
+
+.book-card__price {
+  font-weight: 600;
+  margin-top: auto;
+}
+
+.availability {
+  color: var(--color-success);
+}
+
+.availability--unavailable {
+  color: var(--color-danger);
+}
+
+.catalog-filters {
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.catalog-filters h2 {
+  font-size: 1.15rem;
+}
+
+.catalog-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+.catalog-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.link-button {
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.results-summary {
+  font-weight: 600;
+  min-height: 1.5em;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.pagination p {
+  margin: 0;
+}
+
+.pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}

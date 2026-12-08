@@ -2,8 +2,10 @@
 
 An e-bookstore capstone built incrementally with a contract-first backend.
 The implemented backend spans **F-001: Platform Foundation** through
-**F-008: Personalisation & Engagement**. The React storefront UI is not yet
-implemented.
+**F-008: Personalisation & Engagement**. **F-009: Frontend Shopping** is in
+progress: the React storefront's first slice (catalogue discovery, product
+detail and guest add-to-basket) is implemented. Sign-in, basket management,
+checkout and order-history screens are not yet built.
 
 ## Current foundation
 
@@ -17,6 +19,9 @@ implemented.
   checkout, order history/Buy Again, mock-only payments/refunds, cancellation,
   returns, local shipping estimates, and trusted manual shipment/return progress.
 - Unit, contract, architecture, and disposable PostgreSQL integration tests.
+- React 19 and TypeScript storefront (Vite) using types generated from the
+  OpenAPI contract, with Vitest unit tests and Playwright browser and
+  accessibility tests against a disposable backend and database.
 
 ## Development
 
@@ -28,6 +33,18 @@ container-runtime prerequisites available, run the full checks from `backend`:
 .\mvnw.cmd clean verify
 ```
 
+The storefront lives in `frontend` (Node.js 22.23.5 or later). The
+[F-009 quickstart](specs/009-frontend-shopping/quickstart.md) covers
+installation, local development against the backend, and the browser tests,
+which start and remove their own PostgreSQL container and backend. From
+`frontend`:
+
+```powershell
+npm ci
+npm run test -- --run
+npm run e2e
+```
+
 ## Project documentation
 
 - [OpenAPI contract](api/openapi.yaml)
@@ -37,6 +54,8 @@ container-runtime prerequisites available, run the full checks from `backend`:
 - [Implementation tasks and verification evidence](specs/001-platform-foundation/tasks.md)
 - [F-002 specification](specs/002-member-access/spec.md)
 - [F-002 implementation tasks](specs/002-member-access/tasks.md)
+- [F-009 specification](specs/009-frontend-shopping/spec.md)
+- [F-009 implementation tasks and verification evidence](specs/009-frontend-shopping/tasks.md)
 
 ## Architecture diagrams
 
