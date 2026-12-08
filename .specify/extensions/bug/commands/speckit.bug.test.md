@@ -110,6 +110,20 @@ Once resolved, set `BUG_SLUG` and `BUG_DIR = .specify/bugs/<BUG_SLUG>`, and brie
    - The result (`verified`, `partial`, `failed`).
    - If the result is `failed`, recommend re-running `__SPECKIT_COMMAND_BUG_ASSESS__` with the new evidence captured in `test.md`.
 
+## Architecture impact handoff
+
+After writing and reporting a `verified` test report, invoke the
+`architecture-diagrams` skill in assessment-only mode in this agent session.
+Pass the actual `verified` result, resolved bug slug, and the assessment, fix,
+and test report paths. Actually invoke the skill; merely mentioning it is not a
+handoff. Its assessment is read-only and does not authorize diagram or index
+writes during bug testing.
+
+For `partial`, `failed`, or missing reports, explicitly report that the
+architecture assessment is skipped; do not present the repair as verified.
+If the assessment cannot run or fails, report that separately without changing
+the recorded test result or claiming a successful assessment.
+
 ## Guardrails
 
 - This command MUST NOT modify source code. It only runs checks and writes inside `.specify/bugs/<slug>/`.

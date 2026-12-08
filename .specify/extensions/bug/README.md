@@ -78,3 +78,13 @@ specify extension enable bug
 ## Hooks
 
 This extension registers no hooks. The three commands are always invoked explicitly by the user.
+
+After a bug test writes and reports a `verified` result, its agent session
+invokes the architecture-diagrams skill in read-only assessment mode with the
+resolved bug evidence. Partial or failed tests are skipped. The assessment does
+not change diagrams or extend the bug-test write scope; diagram changes require
+separate approval.
+
+This is an agent-session handoff, not a background watcher. After updating
+or reinstalling the extension or agent integrations, review the source
+command and installed skills to ensure the handoff is still present.

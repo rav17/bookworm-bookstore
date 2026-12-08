@@ -4,8 +4,10 @@
 
 Add an agent workflow that creates and maintains editable Draw.io (`.drawio`)
 architecture diagrams from approved Spec Kit requirements and verified source
-code. Diagrams are produced in reviewed stages, with explicit approval before
-any diagram is written. Spec Kit's lifecycle hands off to the workflow in
+code. Maintain one shared current-state solution baseline, incorporating each
+implemented feature or verified repair instead of creating competing
+high-level copies. Diagrams are produced in reviewed stages, with explicit
+approval before any diagram is written. Spec Kit's lifecycle hands off to the workflow in
 read-only assessment mode after a feature converges or a bug fix is verified.
 
 This is an agent workflow made of instructions, a skill, and contract tests.
@@ -26,7 +28,8 @@ or a background watcher. Do not create any architecture diagrams in this task.
      (for example `<skills-dir>/speckit-bug-test/SKILL.md`), its source command
      (for example `.specify/extensions/bug/commands/speckit.bug.test.md`), its
      README, and its result names (expected: `verified`, `partial`, `failed`);
-   - any existing architecture documentation location;
+   - any existing architecture documentation location, shared baseline index,
+     feature-only diagram sets, and their recorded acceptance;
    - the existing test runner and the exact command to run one test folder.
 3. If this project's instructions require the Spec Kit feature lifecycle for new
    work, run this as a feature (`/speckit-specify` with the requirements below,
@@ -40,9 +43,10 @@ text to the real names and tell me.
 
 ## Requirements
 
-- R1: A contributor can request a feature-scoped diagram set or an explicitly
-  scoped solution-wide current-state baseline (default location
-  `docs/architecture/solution/current/`).
+- R1: Maintain one canonical shared solution baseline (default location
+  `docs/architecture/solution/current/`). A feature-scoped request assesses that
+  feature's impact on the shared views; an explicitly approved detailed view
+  may supplement, but must not duplicate, the shared high-level views.
 - R2: Before writing, the agent presents an inventory of candidate views
   (`Ready`, `Deferred`, or `Not applicable`, each with a reason), cited sources,
   scope, open questions, and the output location, then waits for approval.
@@ -67,6 +71,14 @@ text to the real names and tell me.
   embedded images.
 - R10: Existing Spec Kit approval gates and integration settings are not
   bypassed or changed.
+- R11: Approved updates preserve unaffected views, stable cell IDs where their
+  meaning is unchanged, and previously incorporated features. The shared index
+  maps features/bugs and requirements to views and records update evidence,
+  authoring approvals, and view acceptance separately. Changed views require
+  re-review; unchanged views keep their recorded acceptance.
+- R12: Existing feature-only diagrams are consolidated only after an explicit
+  migration/scope approval. Keep proposed architecture separate from current
+  implementation and never infer acceptance from a move or a checked task.
 
 ## Files to create
 
@@ -78,8 +90,8 @@ Create it with exactly this content:
 # Architecture diagrams from Spec Kit requirements
 
 Use the `architecture-diagrams` skill in Copilot or Claude Code. For example:
-"Use the architecture-diagrams skill for `specs/001-my-feature`. Show me the
-applicable views before creating any files." This is an agent workflow, not
+"Review the shared solution architecture for `specs/001-my-feature`. Show me
+the affected views and evidence before changing any files." This is an agent workflow, not
 an application generator. Outcome-aware lifecycle handoffs invoke its
 read-only assessment mode as described below; they are not background watchers.
 
@@ -92,7 +104,9 @@ read-only assessment mode as described below; they are not background watchers.
    select one or explicitly name alternative requirements. Do not select by
    branch name, combine unrelated features, or change the active feature or
    integration settings.
-   For an explicitly requested solution-wide scope, identify the implemented
+   Feature scope identifies the change to assess against the shared baseline,
+   not permission to create another high-level diagram set.
+   For solution-wide scope, identify the implemented
    solution boundary and current-state purpose. Select relevant source files
    and explicitly identified supporting artifacts; do not aggregate every
    feature directory or treat an approved specification as implementation.
@@ -117,6 +131,41 @@ read-only assessment mode as described below; they are not background watchers.
    approval of the first applicable stage before writing files. Approval of
    this diagram workflow does not replace any Spec Kit approval gate.
 
+## Maintain the shared solution baseline
+
+- Keep one canonical current-state solution diagram set at the repository's
+  agreed architecture location, defaulting to `docs/architecture/solution/current/`.
+  Keep its index alongside the views and link it from the project README.
+- Feature scope selects the change to assess, not a new copy of the system
+  context, use cases, or architecture overview. Subsequent features and repairs
+  assess and update the same shared views through the approval process below.
+- Feature-specific detail, such as a sequence for one scenario, may live under
+  `docs/architecture/features/<feature>/` when explicitly approved. Link it
+  from the shared index and back to the baseline; do not duplicate shared
+  high-level views. Keep proposed designs separate, for example under
+  `docs/architecture/solution/proposed/<feature>/`, until implemented,
+  verified, and approved for incorporation.
+- The shared index records each view's stage, stable artifact path, scope,
+  sources and requirement IDs, validation evidence, and acceptance status.
+  Maintain a feature/bug-to-view mapping and an update history identifying
+  incorporated implementation evidence, the affected views, authoring approval,
+  and resulting view acceptance separately. Cite individual nodes or edges
+  when a view-level source would be ambiguous.
+- Before consolidating existing feature-only diagrams, inventory their scope,
+  links, and acceptance status, then propose a migration for review;
+  do not overwrite, move, or delete existing diagrams without approval.
+  A move or scope expansion does not imply acceptance of the resulting views.
+- For approved updates, incorporate the verified change without replacing the
+  baseline with a picture of only the latest feature. Check its effects on
+  previously incorporated features and shared boundaries. Preserve stable cell IDs
+  where their meaning is unchanged, unrelated views and elements, and existing
+  traceability. Remove an element only when its removal is evidenced and approved.
+- Revalidate the affected diagrams, their links, and shared relationships.
+  Mark only changed views as awaiting acceptance; keep unchanged views' recorded
+  acceptance intact. Do not call the baseline fully accepted while changed
+  views await review. A no-impact or declined assessment leaves files unchanged;
+  report that outcome in-session rather than writing an index entry.
+
 ## Assess completed changes
 
 The lifecycle handoff invokes `architecture-diagrams` in assessment-only
@@ -130,14 +179,17 @@ replace a Spec Kit or diagram-stage approval.
    execution; never infer a successful outcome from checked tasks, a report
    title, or an earlier run. For missing, failed, interrupted, partial,
    ambiguous, or non-converged outcomes, report the reason and stop.
-2. Locate the explicitly scoped current-state solution baseline and verify
+2. Locate the canonical shared current-state solution baseline, not a new
+   per-feature copy, and verify
    acceptance of the resulting views from the index or ask the user to confirm
    it. Approval to create a stage does not by itself accept its resulting
    diagrams. If the baseline or confirmed view acceptance is missing, report
    that the assessment cannot establish impact and request a separate baseline
    review; do not create files.
 3. Compare the completed change and verified implementation with the baseline
-   and cited sources. Identify affected views and proposed changes, or explain
+   and cited sources, including effects on previously incorporated features.
+   Use the shared index's feature/bug-to-view mapping to identify affected views
+   and proposed changes, or explain
    an evidence-backed no-impact result. When evidence is missing or conflicting,
    report the limitation; do not declare the diagrams current. If assessment
    fails, report the error explicitly instead of claiming success.
@@ -184,9 +236,8 @@ prove approval; ask the user to confirm if approval cannot be established.
 
 ## Write portable, editable Draw.io files
 
-- Use the repository's existing architecture documentation location or default
-  to `docs/architecture/`. Avoid collisions across features or current and
-  proposed views; use separate subdirectories when needed. Inspect existing
+- Use the canonical shared location and detail/proposed locations defined above.
+  Avoid collisions across current and proposed views. Inspect existing
   files before writing. Do not overwrite or remove diagrams outside the
   approved scope.
 - Use one descriptive `.drawio` file per view, with editable text, shapes,
@@ -347,7 +398,9 @@ Add this section:
 Ask the `architecture-diagrams` skill for an explicitly scoped solution-wide
 current-state baseline. It presents applicable views and evidence for approval
 before writing editable diagrams and an index, normally under
-`docs/architecture/solution/current/`. Feature-scoped requests remain available.
+`docs/architecture/solution/current/`. Feature-scoped requests assess changes
+to these shared views rather than creating competing high-level copies.
+Separately approved feature-detail views link back to the shared baseline.
 
 After a feature converges or a bug fix is verified, the supported agent
 workflow invokes a read-only architecture-impact assessment. Diagram creation
@@ -356,6 +409,10 @@ workflow, not a background watcher; missing evidence or a missing approved
 baseline is reported rather than silently treated as up to date. Sources
 and diagrams remain local. After updating Spec Kit integrations or extensions,
 recheck the installed lifecycle instructions and shared diagram workflow.
+
+Approved updates preserve unrelated architecture and update the shared index's
+feature/bug-to-view mapping, evidence, and history. Changed views await
+acceptance again; unchanged views retain their recorded acceptance.
 ```
 
 ## Contract tests
@@ -369,6 +426,11 @@ framework without asking me. Check that:
 - The workflow's assessment-only mode is read-only; declined or no-impact
   results leave files unchanged; separate approval is required before diagram
   writes; and "Approval to create a stage does not by itself accept" is present.
+- The shared-baseline policy reuses the same views, maps features/bugs to views,
+  requires approval for migration, preserves stable IDs and unrelated elements,
+  and requests acceptance only for changed views.
+- The workflow embedded in this prompt matches the installed shared workflow,
+  so copying the prompt to another project cannot silently install older rules.
 - The workflow reports missing or conflicting evidence, and reports structural,
   rendering, and interactive checks separately.
 - The "Assess completed changes" section requires affected views, evidence,
@@ -403,5 +465,12 @@ actually performs the handoff.
   for an explicitly scoped solution-wide current-state baseline. Show me the
   applicable views before creating any files."
 
-## reference repo:
-%USERPROFILE%\Documents\speckit\speckit-kiro-power-test-sandbox-v2
+## Reuse in another project
+
+Copy this prompt and run Step 0 in the target repository. Discover that
+project's installed integrations, lifecycle outcomes, test runner, approved
+architecture location, and source evidence; do not copy this project's
+technology stack, feature numbers, people, local paths, or approval history.
+Installation of the workflow does not authorize diagram creation. Establish
+the initial shared baseline through its own scope and stage approvals, then
+use the completed-feature/verified-repair handoffs to maintain it.

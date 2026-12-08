@@ -238,6 +238,21 @@ Append to the **end** of `tasks.md`, per the append contract:
 - On `converged`: recommend proceeding to review / opening a PR. No further implement pass
   is needed for this feature's specified scope.
 
+### Architecture impact handoff
+
+After reporting the outcome above, invoke the `architecture-diagrams` skill
+in assessment-only mode when and only when this execution produced
+`converged`. Pass the actual `converged` outcome and resolved feature directory,
+and follow the skill's read-only assessment instructions. Actually invoke the
+skill in this agent session; merely mentioning it is not a handoff.
+
+For `tasks_appended`, explicitly report that the architecture assessment is
+skipped because the feature has not converged. If this workflow fails or has
+no valid outcome, report the failure or missing outcome and do not claim a
+successful assessment. If the assessment cannot run or fails, report that
+separately; do not rewrite the convergence result as a success or failure.
+This handoff does not authorize diagram or index writes.
+
 ### 9. Check for extension hooks
 
 After producing the result, check if `.specify/extensions.yml` exists in the project root.
