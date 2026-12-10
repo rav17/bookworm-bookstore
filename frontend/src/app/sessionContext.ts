@@ -3,7 +3,7 @@ import type { MemberProfile } from "../features/auth/api/session";
 
 export type SessionState =
   | { status: "loading" }
-  | { status: "guest" }
+  | { status: "guest"; notice?: string }
   | { status: "member"; member: MemberProfile }
   | { status: "error"; error: Error };
 

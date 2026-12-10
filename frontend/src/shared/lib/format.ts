@@ -46,6 +46,18 @@ export function formatCalendarDate(value: string): string | null {
   return new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "UTC" }).format(date);
 }
 
+export function formatDateTime(value: string): string | null {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 const languageNames = new Intl.DisplayNames(["en"], { type: "language", fallback: "code" });
 
 export function languageLabel(code: string): string {

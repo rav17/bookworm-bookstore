@@ -209,6 +209,54 @@ VALUES ('4e2e0000-0000-4000-8000-000000000001', '30000000-0000-0000-0000-0000000
         throw 'The restricted-book fixture was not found in the isolated database after insertion.'
     }
 
+    $zeroPayableFixtureSql = @'
+INSERT INTO book (id, title, description, language_code, publisher_id, access_policy)
+VALUES ('4e2e0000-0000-4000-8000-000000000003', 'E2E Zero Payable Book',
+        'A public zero-price ebook used to verify checkout without payment credentials.', 'en',
+        '20000000-0000-0000-0000-000000000001', 'PUBLIC');
+INSERT INTO book_stock (book_id, available_quantity)
+VALUES ('4e2e0000-0000-4000-8000-000000000003', 5);
+INSERT INTO book_format (id, book_id, format_code, price_amount, currency_code, delivery_class)
+VALUES ('4e2e0000-0000-4000-8000-000000000004', '4e2e0000-0000-4000-8000-000000000003', 'EBOOK', 0.00, 'INR', 'DIGITAL');
+'@
+    $zeroPayableFixtureSql | & $podman.Source exec --interactive $containerName `
+        psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username $databaseUser --dbname $databaseName | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not add the zero-payable fixture to the isolated database.'
+    }
+    $zeroPayableCount = & $podman.Source exec $containerName psql --no-psqlrc --tuples-only --no-align `
+        --username $databaseUser --dbname $databaseName `
+        --command "SELECT count(*) FROM book_format WHERE id = '4e2e0000-0000-4000-8000-000000000004' AND price_amount = 0"
+    if ($LASTEXITCODE -ne 0 -or "$zeroPayableCount".Trim() -ne '1') {
+        throw 'The zero-payable format fixture was not found in the isolated database after insertion.'
+    }
+
+    # Keep the merge regression independent of catalogue inventory changed by checkout journeys.
+    # IDs must match `lowStockBook` in e2e/fixtures.ts.
+    $lowStockFixtureSql = @'
+INSERT INTO book (id, title, description, language_code, publisher_id, access_policy)
+VALUES ('4e2e0000-0000-4000-8000-000000000005', 'E2E Low-Stock Merge Book',
+        'A public low-stock title used to verify unavailable merged basket quantities.', 'en',
+        '20000000-0000-0000-0000-000000000001', 'PUBLIC');
+INSERT INTO book_stock (book_id, available_quantity)
+VALUES ('4e2e0000-0000-4000-8000-000000000005', 12);
+INSERT INTO book_format (id, book_id, format_code, price_amount, currency_code)
+VALUES ('4e2e0000-0000-4000-8000-000000000006', '4e2e0000-0000-4000-8000-000000000005', 'PAPERBACK', 299.00, 'INR');
+INSERT INTO book_author (book_id, author_id, display_order)
+VALUES ('4e2e0000-0000-4000-8000-000000000005', '30000000-0000-0000-0000-000000000001', 0);
+'@
+    $lowStockFixtureSql | & $podman.Source exec --interactive $containerName `
+        psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username $databaseUser --dbname $databaseName | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not add the low-stock merge fixture to the isolated database.'
+    }
+    $lowStockCount = & $podman.Source exec $containerName psql --no-psqlrc --tuples-only --no-align `
+        --username $databaseUser --dbname $databaseName `
+        --command "SELECT count(*) FROM book_format WHERE id = '4e2e0000-0000-4000-8000-000000000006' AND book_id = '4e2e0000-0000-4000-8000-000000000005' AND format_code = 'PAPERBACK'"
+    if ($LASTEXITCODE -ne 0 -or "$lowStockCount".Trim() -ne '1') {
+        throw 'The low-stock merge format was not found in the isolated database after insertion.'
+    }
+
     [ordered]@{
         RunId = $RunId
         ContainerName = $containerName

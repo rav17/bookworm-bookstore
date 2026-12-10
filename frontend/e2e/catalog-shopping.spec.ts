@@ -5,6 +5,14 @@ import { expect, restrictedBook, seededBooks, seededPublisher, test } from "./fi
 
 type ApiBookDetail = components["schemas"]["BookDetail"];
 type ApiCart = components["schemas"]["Cart"];
+type ResponsiveMeasurements = {
+  viewportWidth: number;
+  documentWidth: number;
+  undersizedTargets: { label: string; width: number; height: number }[];
+  targetCount: number;
+  smallestTarget: { width: number; height: number };
+  contrastRatios: Record<string, number>;
+};
 
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -20,6 +28,99 @@ function bookResponse(page: Page, bookId: string) {
 }
 
 test.describe("public catalogue discovery", () => {
+  test("reflows at 320 CSS px and preserves keyboard focus and readable controls", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const routes = [
+      { path: "/", ready: page.getByRole("heading", { level: 1, name: "Find your next book" }) },
+      { path: "/books?format=PAPERBACK", ready: page.getByRole("status").filter({ hasText: /books? found/ }) },
+      { path: `/books/${seededBooks.lanternArchive.id}`, ready: page.getByRole("heading", { level: 1, name: seededBooks.lanternArchive.title }) },
+      { path: `/books/${restrictedBook.id}`, ready: page.getByRole("heading", { level: 1, name: "Book not found" }) },
+    ];
+
+    for (const route of routes) {
+      await page.goto(route.path);
+      await expect(route.ready).toBeVisible();
+      if (route.path === "/") {
+        await expect(page.getByRole("region", { name: "Recommended for You" })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Bestsellers this Month" })).toBeVisible();
+      }
+      if (route.path === `/books/${seededBooks.lanternArchive.id}`) {
+        await expect(page.getByRole("region", { name: "Related books" }).getByRole("link").first()).toBeVisible();
+      }
+      const measurements = await page.evaluate<ResponsiveMeasurements>(`(() => {
+        const parseColor = (value) => {
+          const hex = value.match(/^#([0-9a-f]{6})$/i)?.[1];
+          if (hex) {
+            return [0, 2, 4].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
+          }
+          const channels = value.slice(value.indexOf("(") + 1, value.indexOf(")"));
+          return channels.split(",").slice(0, 3).map((channel) => Number(channel.trim()));
+        };
+        const luminance = (color) => {
+          const channels = color.map((channel) => {
+            const normalized = channel / 255;
+            return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+        };
+        const contrast = (foreground, background) => {
+          const values = [luminance(parseColor(foreground)), luminance(parseColor(background))].sort((a, b) => b - a);
+          return Number(((values[0] + 0.05) / (values[1] + 0.05)).toFixed(2));
+        };
+        const styles = getComputedStyle(document.documentElement);
+        const token = (name) => styles.getPropertyValue(name).trim();
+        const visible = (element) => {
+          const style = getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+        };
+        const targets = Array.from(document.querySelectorAll(
+          'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)',
+        ))
+          .filter(visible)
+          .map((element) => {
+            const target = element.matches('input[type="radio"], input[type="checkbox"]')
+              ? element.closest("label") ?? element
+              : element;
+            const rect = target.getBoundingClientRect();
+            const label = target.getAttribute("aria-label") || target.textContent?.trim() || element.tagName;
+            return { label: label.slice(0, 60), width: Math.round(rect.width), height: Math.round(rect.height) };
+          });
+        const contrastRatios = {
+          bodyText: contrast(token("--color-text"), token("--color-bg")),
+          mutedText: contrast(token("--color-text-muted"), token("--color-surface")),
+          linkText: contrast(token("--color-link"), token("--color-bg")),
+          successText: contrast(token("--color-success"), token("--color-bg")),
+          warningText: contrast(token("--color-danger"), token("--color-bg")),
+          buttonText: contrast(token("--color-on-accent"), token("--color-accent")),
+        };
+        return {
+          viewportWidth: document.documentElement.clientWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          undersizedTargets: targets.filter((target) => target.width < 24 || target.height < 24),
+          targetCount: targets.length,
+          smallestTarget: {
+            width: Math.min(...targets.map((target) => target.width)),
+            height: Math.min(...targets.map((target) => target.height)),
+          },
+          contrastRatios,
+        };
+      })()`);
+
+      console.log(`[US1 responsive review] ${route.path}: ${JSON.stringify(measurements)}`);
+      expect(measurements.documentWidth).toBeLessThanOrEqual(measurements.viewportWidth);
+      expect(measurements.undersizedTargets).toEqual([]);
+      expect(Math.min(...Object.values(measurements.contrastRatios))).toBeGreaterThanOrEqual(4.5);
+
+      await page.keyboard.press("Tab");
+      const skipLink = page.locator(".skip-link");
+      await expect(skipLink).toBeFocused();
+      await expect(skipLink).toBeVisible();
+      await expect(skipLink).toHaveCSS("outline-width", "3px");
+      await expect(skipLink).toHaveCSS("position", "static");
+    }
+  });
+
   test("home shows curated sections and is accessible", async ({ page }) => {
     await page.goto("/");
 

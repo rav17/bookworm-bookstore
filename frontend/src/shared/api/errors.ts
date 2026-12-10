@@ -6,14 +6,15 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly problem?: ProblemDetails,
+    readonly retryAfterSeconds?: number,
   ) {
     super(problem?.detail ?? problem?.title ?? `Request failed with status ${status}.`);
     this.name = "ApiError";
   }
 }
 
-export function toApiError(status: number, value: unknown): ApiError {
-  return new ApiError(status, isProblemDetails(value) ? value : undefined);
+export function toApiError(status: number, value: unknown, retryAfterSeconds?: number): ApiError {
+  return new ApiError(status, isProblemDetails(value) ? value : undefined, retryAfterSeconds);
 }
 
 export function requireApiData<T>(result: {
@@ -22,7 +23,7 @@ export function requireApiData<T>(result: {
   response: Response;
 }): T {
   if (!result.response.ok) {
-    throw toApiError(result.response.status, result.error);
+    throw toApiError(result.response.status, result.error, parseRetryAfter(result.response.headers));
   }
   if (result.data === undefined) {
     throw new Error(`Expected a response body for HTTP ${result.response.status}.`);
@@ -62,7 +63,13 @@ export function describeError(error: unknown): ErrorDescription {
       case 409:
         return { title: "Request not accepted", message: detail ?? "The request conflicts with the current state.", retryable: false };
       case 429:
-        return { title: "Too many requests", message: "Please wait a moment before trying again.", retryable: true };
+        return {
+          title: "Too many requests",
+          message: error.retryAfterSeconds === undefined
+            ? "Please wait before trying again."
+            : `Please wait ${error.retryAfterSeconds} seconds before trying again.`,
+          retryable: true,
+        };
       case 503:
         return { title: "Service unavailable", message: "Book Worm is temporarily unavailable. Please try again shortly.", retryable: true };
       default:
@@ -77,6 +84,15 @@ export function describeError(error: unknown): ErrorDescription {
     };
   }
   return { title: "Something went wrong", message: "The request could not be completed.", retryable: true };
+}
+
+function parseRetryAfter(headers: Headers): number | undefined {
+  const value = headers.get("Retry-After");
+  if (!value || !/^\d+$/.test(value)) {
+    return undefined;
+  }
+  const seconds = Number(value);
+  return Number.isSafeInteger(seconds) ? seconds : undefined;
 }
 
 function isProblemDetails(value: unknown): value is ProblemDetails {

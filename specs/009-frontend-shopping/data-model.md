@@ -21,7 +21,7 @@ business-data persistence.
 
 | State | Location/lifetime | Rules |
 |---|---|---|
-| Search/filter/sort/page and return location | URL query parameters/history. | Only public catalogue navigation state. Validate values against supported API filters; preserve state when opening and leaving a book detail. Never serialize private values. |
+| Catalogue search/filter/sort/page and return location; order-history page and size | URL query parameters/history. | Catalogue values are validated against supported API filters and preserved when opening/leaving a book detail. Order-history page/size are non-sensitive navigation state. Never serialize private order data or recovery metadata. |
 | Open form values | React component/form memory. | Preserve safe values after validation errors where appropriate. Password and payment simulation values are transient and never logged or persisted. |
 | Server query cache | TanStack Query memory. | Key private data by current member ID. Cancel in-flight queries and clear all private entries on logout, confirmed expiry or identity change. Propagate abort signals and ignore late responses from the previous identity. |
 | Submission recovery envelope | Browser local storage, scoped under the current member UUID, only while that server session remains active. | Store only the fields below. Validate version/schema before use. If parsing, quota write or storage access fails, show an actionable error and do not send a protected write without its recovery record. Remove a record when its result is reconciled; remove all records for that owner on logout, detected expiry or identity mismatch. |
@@ -52,6 +52,12 @@ RecoveryOperation
     method: existing payment-method enum
     mockOutcome: approved | declined | processing | unknown
 
+  Zero-payable Payment
+    kind: "payment"
+    key: UUID
+    orderId: UUID
+    notRequired: true
+
   BuyAgain
     kind: "buy-again"
     key: UUID
@@ -63,6 +69,11 @@ authorization credential. The optional address identifier and order
 identifier are resource references, not private address/order contents. The
 payment outcome is an enum, not the mock token. Generate the transient token
 from the outcome only when sending the request.
+
+For a zero-payable payment, persist the explicit `notRequired: true` variant
+before the bodyless payment request. Do not add a method, mock outcome or
+token; this record exists only to preserve the same idempotency key if the
+response is interrupted.
 
 **Never include** a password, session cookie/ID, CSRF token, mock payment
 token, PAN/CVV, full API response, order/address contents, contact details,

@@ -4,7 +4,11 @@
 
 **Created**: 2026-12-07
 
-**Status**: Approved for planning - implementation not authorized
+**Status**: Implemented, converged and accepted 2026-12-11; publication and deployment remain unauthorized
+
+**Specification owner**: Ravindra Yadav (confirmed by the workspace user on 2026-12-11)
+
+**Required reviewers**: Ravindra Yadav (confirmed by the workspace user on 2026-12-11)
 
 **Input**: Continue the next requirement from [the approved roadmap](../../docs/solution-plan.md#7-delivery-roadmap).
 The user selected `shopping_mvp`: specify the shopping journey first, with
@@ -30,6 +34,19 @@ reviewing the scope, artifacts, 16-item quality review, 40-test focused
 baseline, format-identity integration gap and unrun checks. This opens the
 planning gate only.
 
+**Implementation authorization**: The user subsequently authorized bounded
+task sets recorded in [plan.md](./plan.md) and [tasks.md](./tasks.md), most
+recently T051–T053 after convergence review. No publication or deployment is
+authorized.
+
+**Final acceptance record (2026-12-11)**: At a separate F-009 final-acceptance
+gate, the user selected `accept_record_commit` after reviewing the scope,
+artifacts, the converged T001–T054 task set, the recorded validation and the
+open risks. The F-009-only changes, including the accepted 2026-12-09
+architecture updates, were re-verified in an isolated worktree; see
+[tasks.md](./tasks.md#final-acceptance-record). This acceptance authorizes one
+local F-009-only commit. It does not authorize pushing, opening a pull request,
+publication or deployment, and it does not accept F-010 or F-011.
 Cancellation/return actions, detailed shipment/refund workflows, personalized
 recommendations, dedicated entitlement-browsing screens, review reading/submission,
 wishlists, and My Writers are deferred UI increments. Existing catalogue

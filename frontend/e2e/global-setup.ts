@@ -9,6 +9,7 @@ const script = fileURLToPath(new URL("./environment.ps1", import.meta.url));
 export default function globalSetup(_config: FullConfig): void {
   void _config;
   const runId = randomUUID().replaceAll("-", "");
+  process.env.BOOKWORM_E2E_RUN_ID = runId;
   execFileSync(
     "powershell.exe",
     ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Action", "start", "-RunId", runId],

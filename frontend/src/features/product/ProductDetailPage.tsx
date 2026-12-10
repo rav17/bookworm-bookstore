@@ -66,7 +66,7 @@ function BookNotFound({ back }: { back: BackLink }) {
       <title>Book not found | Book Worm</title>
       <p>This book does not exist or is not available to you.</p>
       <p>
-        <Link to={back.to}>{back.label}</Link>
+        <Link className="page-back-link" to={back.to}>{back.label}</Link>
       </p>
     </NotFoundState>
   );
@@ -78,7 +78,7 @@ function BookDetailView({ book, back }: { book: BookDetail; back: BackLink }) {
     <article className="product" aria-labelledby="product-title">
       <title>{`${book.title} | Book Worm`}</title>
       <p>
-        <Link to={back.to}>{back.label}</Link>
+        <Link className="page-back-link" to={back.to}>{back.label}</Link>
       </p>
       <h1 id="product-title">{book.title}</h1>
       <p className="product__authors">

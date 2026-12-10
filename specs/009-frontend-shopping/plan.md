@@ -8,7 +8,17 @@
 
 **Approved dependency adjustment (2026-12-08)**: After registry metadata confirmed `openapi-typescript@7.13.0` requires TypeScript `^5.x`, the user approved TypeScript 5.9.3 instead of the incompatible TypeScript 6.0.3 candidate. Keep `openapi-typescript` + `openapi-fetch`; no other architecture or scope changes are approved by this adjustment.
 
-**MVP implementation authorization (2026-12-08)**: In response to the implementation-scope gate, the user delegated scope selection with “do what you feel is good for the project.” The bounded scope selected is Setup, Foundation and US1 only; US2–US5, polish and publication/deployment remain unauthorized.
+**Initial MVP implementation authorization (2026-12-08)**: In response to the implementation-scope gate, the user delegated scope selection with “do what you feel is good for the project.” The bounded scope selected at that gate was Setup, Foundation and US1; US2–US5, polish and publication/deployment were unauthorized at that time.
+
+**Subsequent implementation authorizations (2026-12-09)**: US2 tasks T020–T023 and US3 tasks T024–T030 were separately approved and implemented. Following review of the US4 requirements, task coverage, API contracts and current frontend baseline, the user approved US4 tasks T031–T035 only on 2026-12-09. US5, T041–T043, publication and deployment remain unauthorized.
+
+**Additional US5 authorization**: After review of the order-flow requirements and T036–T040 coverage, the user approved implementation of T036–T040 only. T041–T043, publication and deployment remain unauthorized.
+
+**Additional cross-cutting authorization**: The user directed execution of the next planned requirement set; this authorizes T041–T043 only. Publication, deployment and work beyond these tasks remain unauthorized.
+
+**Additional convergence authorization**: After reviewing the Phase 10 and Phase 11 findings, the user approved T051–T054. This authorizes the listed browser regressions, deterministic low-stock fixture, related E2E account/basket isolation, and specification-status reconciliation; publication, deployment and other work remain unauthorized.
+
+**Approved US4 design adjustment (2026-12-09)**: The user approved a minimal zero-payable recovery variant in the existing member-scoped payment record: `{ kind: "payment", key, orderId, notRequired: true }`. It persists the same idempotency intent before the bodyless payment call without inventing a method, mock outcome or token. Positive-payable payment recovery retains its existing required method/outcome fields. This reconciles the zero-payable API requirement with FR-011 and the existing recovery-before-write invariant; no backend contract or endpoint changes.
 
 ## Summary
 
@@ -18,7 +28,7 @@ The only planned backend/contract change is the approved compatible catalogue-re
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5.9.3; Node.js 22.23.5 LTS minimum project runtime. The planning environment has Node.js 24.14.1 installed; no frontend application has been installed or exercised.
+**Language/Version**: TypeScript 5.9.3; Node.js 22.23.5 LTS minimum project runtime. Planning-time baseline (2026-12-08): Node.js 24.14.1 was installed; the frontend application had not yet been installed or exercised.
 
 **Primary Dependencies**: React/React DOM 19.3.1; Vite 8.4.2 with `@vitejs/plugin-react` 6.3.1; React Router 8.5.3 (Data Mode); TanStack Query 5.108.7; TypeScript 5.9.3 with `openapi-typescript` 7.13.0 and `openapi-fetch` 0.17.0. Test candidates: Vitest 5.1.2, Testing Library React 16.3.3 and user-event 14.6.14, MSW 3.0.10, Playwright Test 1.65.2 and `@axe-core/playwright` 4.14.1. These are registry versions observed on 2026-12-08, not installed or lockfile-pinned; validate the complete peer/dependency set before pinning in the implementation phase. TypeScript 6.0.3 was not selected because the chosen OpenAPI generator's declared peer range excludes it; defer TypeScript 7 until its documented ecosystem/configuration gotchas are verified.
 

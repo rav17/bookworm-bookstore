@@ -156,6 +156,7 @@ not an approved lockfile.
 | Identity-scoped catalogue, product and cart queries (implementation decision, 2026-12-08) | All US1 queries carry `meta: { private: true }`, so the session provider clears them when the signed-in identity changes. The app shell renders routes only after the session query settles, and the root route supplies `HydrateFallback`. | Catalogue visibility can depend on member entitlements (`access_policy`), so a cached public view must not outlive an identity change. React Router 8.5.3 renders nothing for a lazy matched route without a hydrate fallback. |
 | Additional focused US1 modules (implementation decision, 2026-12-08) | Besides the files named in T018/T019, US1 adds `BookGrid.tsx`, `CatalogFilters.tsx`, `RelatedBooks.tsx`, `features/catalog/index.ts`, `AddToBasketForm.tsx`, `features/product/index.ts` and `features/cart/quantity.ts`. | Keeps page components small and lets routes lazy-load feature entry points. `parseQuantity` lives outside the component module because React Fast Refresh lint requires component files to export only components. No new dependency or API. |
 | E2E harness data and process control (implementation decision, 2026-12-09) | `environment.ps1` inserts one `ENTITLEMENT_ONLY` book (IDs in `e2e/fixtures.ts`) into the run-owned database only, then confirms the row exists; sets `BOOKWORM_SESSION_COOKIE_SECURE=false` for the loopback-HTTP run; checks that a PID is the run's backend JAR before stopping it; and waits on the process object's exit state. | Restricted and missing books both return 404, so the parity test is meaningful only if the restricted row is proven present. A `Secure` session cookie is not returned over plain HTTP. E2E run 2 showed that `[Nullable[int]]` parameters are unwrapped (`.HasValue` was never true, leaving the JVM running), and run 3 showed `Get-Process -Id` still listing a killed process while handles were open. |
+| Deterministic stock and authentication fixtures (T054) | The E2E bootstrap now creates a public low-stock book/format in the run-owned database with stock 12; the merge journey uses this fixture instead of mutable catalogue inventory. Member journeys reuse the existing run-scoped worker identities and clean shared basket state between tests. | The first full run exposed both mutable stock and registration-throttle exhaustion from per-test account creation. Keep production authentication limits unchanged; isolate stock in the disposable database, reuse worker accounts, and clean test-owned basket state. The final full browser regression passed 28 tests with no HTTP 429. |
 | Tests | Vitest + Testing Library + MSW for focused component/state tests; Playwright + axe for isolated browser journeys and accessibility evidence; existing Maven/PostgreSQL tests remain authoritative for backend behavior. | Unit-only tests cannot prove session, CSRF, contract, reload or purchase integration. Automated axe is paired with manual keyboard/focus review because it cannot find every accessibility issue. |
 | Runtime/tool versions | Candidate Node 22.23.5 LTS, React/DOM 19.3.1, TypeScript 5.9.3, Vite 8.4.2, React Router 8.5.3, TanStack Query 5.108.7, openapi-typescript 7.13.0, openapi-fetch 0.17.0, Vitest 5.1.2, Testing Library React 16.3.3, user-event 14.6.14, MSW 3.0.10, Playwright Test 1.65.2, and axe Playwright 4.14.1. | Node 22.23.5 satisfies the observed Vite (`^20.19.0 || >=22.12.0`), Vitest (`^22.12.0 || ^24.0.0 || >=26.0.0`) and React Router (`>=22.22.0`) runtime ranges. Registry metadata shows `openapi-typescript@7.13.0` declares TypeScript `^5.x`; TypeScript 6.0.3 is therefore incompatible by its declared peer range. On 2026-12-08 the user approved TypeScript 5.9.3 to preserve the selected OpenAPI generator/client strategy; TypeScript 7 remains deferred pending its documented ecosystem/configuration gotchas. Recheck all package peers, exact patch versions, and advisories before lockfile creation. |
 
@@ -241,5 +242,103 @@ audit or browser test was run.
   must establish compatibility before provider release.
 - Production hosting/origin, CSP deployment policy, and release ordering
   beyond backend-before-frontend remain undecided and outside this feature.
-- Current backend baseline covers 40 focused tests only. Full regression,
-  database-backed checkout and all frontend checks remain unrun.
+- The 40-test backend baseline above is historical pre-change evidence. Current
+  F-009 validation and remaining out-of-scope checks are recorded in
+  [Convergence verification](#convergence-verification-t046t050) and the
+  [validation quickstart](./quickstart.md#current-validation-status).
+
+## Convergence verification (T046–T050)
+
+### T050: `BookDetail` consumer inventory and compatibility
+
+The API source of truth is [`api/openapi.yaml`](../../api/openapi.yaml):
+`BookFormat` requires `id`, `format` and `price`, declares `id` as UUID, and
+sets `additionalProperties: false`; `BookDetail` also sets
+`additionalProperties: false` and requires its `formats` list. The frontend
+types are generated from this contract.
+
+In-repository producer and consumer path:
+
+1. [`BookDetailRepository`](../../backend/src/main/java/com/bookworm/catalog/book/BookDetailRepository.java)
+   reads `book_format.id` as a UUID and includes it in `FormatData`.
+2. [`BookDetailService`](../../backend/src/main/java/com/bookworm/catalog/book/BookDetailService.java)
+   maps each format UUID into the generated contract `BookFormat`; the
+   [`CatalogueController`](../../backend/src/main/java/com/bookworm/catalog/web/CatalogueController.java)
+   returns the generated `BookDetail`.
+3. [`CatalogueBookDetailIntegrationTest`](../../backend/src/test/java/com/bookworm/catalog/CatalogueBookDetailIntegrationTest.java)
+   asserts the exact response UUIDs, format codes and that each UUID is
+   accepted unchanged by `PUT /api/v1/cart/items/{bookFormatId}`.
+4. The generated frontend schema feeds
+   [`productApi.ts`](../../frontend/src/features/product/productApi.ts),
+   [`ProductDetailPage.tsx`](../../frontend/src/features/product/ProductDetailPage.tsx),
+   [`FormatSelector.tsx`](../../frontend/src/features/product/FormatSelector.tsx)
+   and [`AddToBasketForm.tsx`](../../frontend/src/features/product/AddToBasketForm.tsx).
+   The selector value and cart path use the selected server-supplied UUID.
+   [`fixtures.ts`](../../frontend/src/test/fixtures.ts) creates typed details
+   for tests.
+
+Repository-wide searches for `BookDetail`, `BookFormat` and the generated
+schema showed no other frontend API consumers or alternate response parsers.
+The backend's separate catalogue `BookFormat` entity and order/cart format-ID
+references are database/business consumers, not additional `BookDetail`
+contract consumers. The frontend client is compile-time typed; it does not
+perform runtime JSON-schema validation. No runtime validator was added because
+that exceeds the authorized slice.
+
+**Verification evidence:**
+
+| Command (run from) | Result |
+|---|---|
+| `npm run api:types` (`frontend/`) | Exit 0; generated `BookFormat.id` remains required. |
+| `git diff --exit-code -- src/shared/api/schema.d.ts` (`frontend/`) | Exit 0; generated schema has no drift. |
+| `npm run typecheck` (`frontend/`) | Exit 0; all strict frontend consumers compile. |
+| `.\mvnw.cmd -B -ntp -o '-Dtest=CatalogueBookDetailIntegrationTest,ContractValidityTest,ContractConformanceSliceTest,SecurityDenyByDefaultTest' test` (`backend/`) | 44 tests, 0 failures, 0 errors, 0 skipped; `BUILD SUCCESS`. |
+
+### T046–T049: session, recovery and US1 accessibility checks
+
+- T046 covers member A to member B transitions, cancellation of an in-flight
+  private query, removal of cached private data, and an attempted late response.
+- T047 covers unsupported store versions, extra/unrecognized operation fields,
+  identical same-key replay without rewriting, changed same-key instructions,
+  and storage read errors.
+- T048 and T049 exact commands and results are in the quickstart validation
+  table. The focused responsive test uses an isolated Playwright environment;
+  its automated keyboard actions and computed measurements cover only the
+  authorized US1 home, catalog, product-detail and restricted/not-found views.
+- A 21px-high product back link was found during the first target-size run.
+  The shared `.page-back-link` target now has a 44px minimum height; the
+  follow-up run found no target smaller than 24×24.
+
+**Scope limitation:** this convergence covered the initial Setup, Foundation
+and US1 authorization. US2 tasks T020–T023 were later separately approved,
+implemented and verified; US3 tasks T024–T030 are now approved for
+implementation. US4–US5, payment keyboard behavior, address autocomplete,
+cross-member browser privacy journeys and broader cross-story accessibility
+remain unimplemented or deferred.
+
+## US3 pre-implementation baseline (2026-12-09)
+
+Before beginning the separately approved US3 tasks T024–T030, the existing
+backend basket, benefits, address and quote regression tests were run from
+`backend/` with the repository's isolated PostgreSQL test setup:
+
+```powershell
+$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot'
+$env:MAVEN_OPTS='-Xmx512m -Duser.timezone=UTC'
+.\mvnw.cmd -B -ntp -o '-Dtest=CartControllerIntegrationTest,CartPricingIntegrationTest,CartPointsIntegrationTest,MemberAddressIntegrationTest,CheckoutQuoteIntegrationTest' test
+```
+
+| Test class | Tests | Failures | Errors | Skipped |
+|---|---:|---:|---:|---:|
+| CartControllerIntegrationTest | 5 | 0 | 0 | 0 |
+| CartPricingIntegrationTest | 12 | 0 | 0 | 0 |
+| CartPointsIntegrationTest | 5 | 0 | 0 | 0 |
+| MemberAddressIntegrationTest | 5 | 0 | 0 | 0 |
+| CheckoutQuoteIntegrationTest | 2 | 0 | 0 | 0 |
+| **Total** | **29** | **0** | **0** | **0** |
+
+Result: `BUILD SUCCESS`. The tests cover existing server-side cart ownership,
+quantity and pricing behavior, non-redeeming points previews, owned-address
+operations, and quote stability. This is a backend regression baseline, not
+evidence of a frontend US3 journey; the new UI and browser journey remain
+unimplemented until the approved tasks are completed.

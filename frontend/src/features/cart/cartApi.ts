@@ -17,10 +17,13 @@ export const cartKeys = {
   cart: ["cart"] as const,
 };
 
-export function useCart() {
+export const checkoutQuoteKey = ["checkout", "quote"] as const;
+
+export function useCart(enabled = true) {
   return useQuery({
     queryKey: cartKeys.cart,
     queryFn: async ({ signal }) => requireApiData(await api.GET("/api/v1/cart", { signal })),
+    enabled,
     meta: { private: true },
   });
 }
@@ -35,11 +38,31 @@ export function useSetCartItemQuantity() {
           body: { quantity },
         }),
       ),
-    onSuccess: (cart) => {
+    onSuccess: async (cart) => {
       queryClient.setQueryData(cartKeys.cart, cart);
+      await queryClient.invalidateQueries({ queryKey: checkoutQuoteKey });
     },
     onError: () => {
       // A rejected write may coincide with basket changes elsewhere; re-read the server's basket.
+      void queryClient.invalidateQueries({ queryKey: cartKeys.cart });
+    },
+  });
+}
+
+export function useRemoveCartItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (bookFormatId: string) =>
+      requireApiData(
+        await api.DELETE("/api/v1/cart/items/{bookFormatId}", {
+          params: { path: { bookFormatId } },
+        }),
+      ),
+    onSuccess: async (cart) => {
+      queryClient.setQueryData(cartKeys.cart, cart);
+      await queryClient.invalidateQueries({ queryKey: checkoutQuoteKey });
+    },
+    onError: () => {
       void queryClient.invalidateQueries({ queryKey: cartKeys.cart });
     },
   });

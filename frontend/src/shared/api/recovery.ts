@@ -25,6 +25,12 @@ export type RecoveryOperation =
       mockOutcome: MockOutcome;
     }
   | {
+      kind: "payment";
+      key: UUID;
+      orderId: UUID;
+      notRequired: true;
+    }
+  | {
       kind: "buy-again";
       key: UUID;
       orderId: UUID;
@@ -197,9 +203,14 @@ function isRecoveryOperation(value: unknown): value is RecoveryOperation {
   }
 
   if (value.kind === "payment") {
+    if (!isUuid(value.orderId)) {
+      return false;
+    }
+    if (value.notRequired === true) {
+      return hasOnlyKeys(value, ["kind", "key", "orderId", "notRequired"]);
+    }
     return (
       hasOnlyKeys(value, ["kind", "key", "orderId", "method", "mockOutcome"]) &&
-      isUuid(value.orderId) &&
       typeof value.method === "string" &&
       paymentMethods.some((method) => method === value.method) &&
       typeof value.mockOutcome === "string" &&

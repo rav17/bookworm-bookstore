@@ -1,11 +1,14 @@
 # Book Worm Bookstore
 
-An e-bookstore capstone built incrementally with a contract-first backend.
+An e-bookstore capstone built incrementally with a contract-first backend and
+React storefront.
 The implemented backend spans **F-001: Platform Foundation** through
-**F-008: Personalisation & Engagement**. **F-009: Frontend Shopping** is in
-progress: the React storefront's first slice (catalogue discovery, product
-detail and guest add-to-basket) is implemented. Sign-in, basket management,
-checkout and order-history screens are not yet built.
+**F-008: Personalisation & Engagement**. **F-009: Frontend Shopping** is
+implemented through US1-US5: the React/TypeScript/Vite storefront supports
+public discovery, account and session journeys, basket and address management,
+checkout with mock payment, order history, and Buy Again. F-009 cancellation
+and return screens and F-008 engagement screens remain deferred; production
+hosting remains unspecified.
 
 ## Current foundation
 
@@ -79,10 +82,12 @@ feature/bug-to-view mapping, evidence, and history. Changed views await
 acceptance again; unchanged views retain their recorded acceptance.
 
 The [shared current-state index](docs/architecture/solution/current/index.md)
-records each view's scope, evidence, validation, and acceptance status. Stage 1
-views, the Stage 2 logical-components view, the F-008 sequences, the security
-viewpoint, and the architecture-on-a-page are accepted through F-008; the
-architecture-on-a-page summarizes F-001 through F-008.
+records each view's scope, evidence, validation, and acceptance status. The
+System Context, Architecture Overview, Logical Components, F-009 US4/US5
+sequences, and Security viewpoint are accepted through F-009. The Use Cases
+view is unchanged because its existing goals cover the implemented journeys.
+The architecture-on-a-page now summarizes F-001 through F-009 and was accepted
+by the user on 2026-12-09.
 See the [editable Draw.io
 source](docs/architecture/solution/current/architecture-on-a-page.drawio).
 Interactive editing verification remains unperformed.

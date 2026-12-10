@@ -1,7 +1,8 @@
 import { http, HttpResponse } from "msw";
 import { expect, it, vi } from "vitest";
+import { problem } from "../../test/fixtures";
 import { server } from "../../test/server";
-import { api } from "./client";
+import { api, SESSION_EXPIRED_EVENT } from "./client";
 import { toApiError } from "./errors";
 
 const bookId = "40000000-0000-0000-0000-000000000001";
@@ -54,4 +55,23 @@ it("converts typed Problem Details into an explicit API error", () => {
   expect(error.status).toBe(404);
   expect(error.problem?.code).toBe("NOT_FOUND");
   expect(error.message).toBe("The requested book was not found.");
+});
+
+it("dispatches session expiry for a protected API response but preserves the response", async () => {
+  let expired = false;
+  const onExpired = () => {
+    expired = true;
+  };
+  window.addEventListener(SESSION_EXPIRED_EVENT, onExpired, { once: true });
+  server.use(
+    http.get("*/api/v1/cart", () => HttpResponse.json(
+      problem(401, "AUTHENTICATION_REQUIRED", "Authentication Required"),
+      { status: 401 },
+    )),
+  );
+
+  const result = await api.GET("/api/v1/cart");
+
+  expect(result.response.status).toBe(401);
+  expect(expired).toBe(true);
 });
