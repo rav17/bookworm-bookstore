@@ -58,7 +58,7 @@ collection:
       Persistent effect: Expected write: Pay for or complete the authenticated member''s pending order. Confirm
       the corresponding persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -219,7 +219,7 @@ collection:
 
       Persistent effect: No business-database mutation is expected; verify session invalidation with a subsequent anonymous request.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: '*/*'
@@ -367,7 +367,7 @@ collection:
       Persistent effect: Expected write: Add a book to the signed-in member''s wishlist. Confirm the corresponding
       persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: '*/*'
@@ -406,7 +406,7 @@ collection:
       Persistent effect: Expected write: Remove a book from the signed-in member''s wishlist. Confirm the corresponding
       persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: '*/*'
@@ -486,7 +486,7 @@ collection:
       Persistent effect: Expected write: Follow a writer for the signed-in member. Confirm the corresponding persisted
       change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: '*/*'
@@ -525,7 +525,7 @@ collection:
       Persistent effect: Expected write: Remove a writer from the signed-in member''s followed list. Confirm the
       corresponding persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: '*/*'
@@ -688,7 +688,7 @@ collection:
       Persistent effect: Expected write: Update an address owned by the authenticated member. Confirm the corresponding
       persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -780,7 +780,7 @@ collection:
       Persistent effect: Expected write: Make an owned address the member''s default. Confirm the corresponding
       persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1013,7 +1013,7 @@ collection:
       Persistent effect: Expected write: Submit the member''s one current review for a purchased book. Confirm the
       corresponding persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1159,7 +1159,7 @@ collection:
       Persistent effect: Expected write: Set the desired quantity of one format in the current cart. Confirm the
       corresponding persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1206,7 +1206,7 @@ collection:
       Persistent effect: Expected write: Remove one format from the current cart. Confirm the corresponding persisted
       change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1247,7 +1247,7 @@ collection:
       Persistent effect: Expected write: Preview one eligible coupon on the current member cart. Confirm the corresponding
       persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1290,7 +1290,7 @@ collection:
       Persistent effect: Expected write: Clear the coupon selection from the current member cart. Confirm the corresponding
       persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1328,7 +1328,7 @@ collection:
       Persistent effect: Expected write: Preview a whole number of the current member''s own gift points. Confirm
       the corresponding persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1371,7 +1371,7 @@ collection:
       Persistent effect: Expected write: Clear the gift-points selection from the current member cart. Confirm the
       corresponding persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1408,7 +1408,7 @@ collection:
 
       No persistent database mutation is expected; confirm no state change for this read.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1444,7 +1444,7 @@ collection:
       Persistent effect: Expected write: Place the currently reviewed checkout. Confirm the corresponding persisted
       change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1532,7 +1532,7 @@ collection:
       Persistent effect: Expected write: Cancel an eligible confirmed order. Confirm the corresponding persisted
       change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1576,7 +1576,7 @@ collection:
 
       No persistent database mutation is expected; confirm no state change for this read.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1617,7 +1617,7 @@ collection:
       Persistent effect: Expected write: Request a return for eligible physical quantities. Confirm the corresponding
       persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1667,7 +1667,7 @@ collection:
 
       No persistent database mutation is expected; confirm no state change for this read.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1856,7 +1856,7 @@ collection:
 
       No persistent database mutation is expected; confirm no state change for this read.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
@@ -1898,7 +1898,7 @@ collection:
       Persistent effect: Expected write: Add a confirmed order''s formats to the current basket atomically. Confirm
       the corresponding persisted change with a read-only query against the run-owned database.
 
-      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+      Execution: operation exercised via PowerShell; Inso case not run; see specs/010-delivery-evidence/endpoint-results.md.'
   headers:
   - name: Accept
     value: application/json
