@@ -1,9 +1,11 @@
 # F-010 Delivery Verification Report
 
-**Status**: [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) is
-open against `main`. No reviewer-access change, video upload, or deployment
-was performed.
-**Date**: 2026-12-11
+**Delivery status**: See [T013: F-010 pull request](./tasks.md#phase-7-convergence).
+The results below are from the December 10 verification run, not a test of a
+later branch, except the API supplement dated 2026-12-11 (see
+[endpoint results](./endpoint-results.md)).
+
+**Date**: 2026-12-10 (API supplement: 2026-12-11)
 
 **Scope**: Coverage reporting, reviewed AI-assisted tests, API operation
 coverage/execution, scoped security review, verified documentation, and a
@@ -110,8 +112,14 @@ server-calculated ₹600.00 checkout, choose the approved simulated UPI outcome,
 and reach an order confirmation. Actual outcome: all assertions passed and
 the confirmation displayed payment success, the selected item, and ₹600.00.
 After confirmation, the header briefly displayed a stale basket count of 1;
-opening the basket showed it empty and the header count 0. This observation
-was not changed in F-010 and is left for separate assessment.
+opening the basket showed it empty and the header count 0. This was outside
+F-010's scope at the time. It was subsequently assessed, fixed, and verified
+on 2026-12-11: the successful-checkout E2E test now reaches confirmation with
+`Basket (0)` without opening the basket, and the focused placement suite
+passes. See the [bug assessment](../../.specify/bugs/stale-basket-count/assessment.md),
+[fix](../../.specify/bugs/stale-basket-count/fix.md), and
+[verification](../../.specify/bugs/stale-basket-count/test.md). The historical
+F-010 run itself was not rerun or retroactively changed.
 
 ## Unrun, blocked, and authorization-gated work
 
@@ -127,9 +135,15 @@ was not changed in F-010 and is left for separate assessment.
   the synthetic checkout demonstration was separately executed and reviewed.
 - No production/shared database, live payment provider, or deployed service
   was used.
-- [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) was created and
-  published after explicit authorization. Reviewer access was not changed,
-  the video was not uploaded, and no deployment occurred.
+- At the time this report was first prepared, no PR had been created or
+  published. After separate explicit authorization, the
+  [F-010 delivery PR #2](https://github.com/rav17/bookworm-bookstore/pull/2)
+  was published and merged to `main` by @rav17 on 2026-12-11 (`28a36aa`).
+  After a further separate authorization,
+  [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) was opened
+  against `main` with the 2026-12-11 supplemental API evidence; it is open.
+  Reviewer access was not changed, the video was not uploaded, and no
+  deployment occurred.
 
 ## Final cross-cutting checks
 
@@ -145,7 +159,11 @@ was not changed in F-010 and is left for separate assessment.
   listening. The five sampled demo-frame PNGs and crash logs from the
   disclosed memory-limited test attempt were removed.
 
-## Published pull request body (PR #6)
+## Pull request body (PR #6; supersedes the 2026-12-10 local draft)
+
+This is the body submitted for [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6), reconciled with `main` after
+PRs #2–#5 merged. The historical 2026-12-10 local draft it supersedes is
+retained in Git history; the original F-010 delivery was published as [PR #2](https://github.com/rav17/bookworm-bookstore/pull/2).
 
 The submitted body preserves the repository template headings, comments,
 checklist items, and order. The repository has no confirmed reviewer names or
@@ -183,16 +201,16 @@ describe the actual review performed instead of inventing runtime tests. -->
 
 | Criterion / expected behavior | Task ID or scoped change | Test/assertion or manual procedure | Actual result and evidence |
 | --- | --- | --- | --- |
-| SC-001: All documented API operations are represented and outcomes recorded. | T006-T008 | Recounted `api/openapi.yaml`; validated the 47-case Insomnia collection, ran its eligible initial cases, and exercised the remaining eligible operations directly against the isolated API. | 47/47 mapped; 44 operation-level passes, 3 privileged cases blocked, and 0 operation-level not-run. Inso executed 21 passes; 23 supplemental calls used PowerShell. [Mapping](specs/010-delivery-evidence/contracts/api-operation-coverage.md), [results](specs/010-delivery-evidence/endpoint-results.md). |
-| SC-002: Executed persistent API writes have their effects checked in controlled data. | T008 | Initial read-only row-count checks, supplemental API read-backs, terminal-state SQL audit, and a targeted fresh run with immediate read-only SQL snapshots after six cart writes. | Registration/address effects and terminal order, payment, cancellation, return, review, address, wishlist/follow, and cart states were verified. Immediate SQL snapshots confirmed each of the six cart mutation effects, including unchanged points balance. Other supplemental writes still have terminal-state SQL evidence and API read-backs rather than per-write snapshots; see [results](specs/010-delivery-evidence/endpoint-results.md). |
-| SC-003: Exact test counts, coverage, and unavailable checks are reported without a new threshold. | T001-T004 | `.\mvnw.cmd -B -ntp clean verify`; `npm run test:coverage`; frontend typecheck, lint, build and audit. | Backend 589 passed, no failures/errors/skips; frontend 85 tests/15 files passed. Native coverage and command outcomes are in this report and [quickstart](specs/010-delivery-evidence/quickstart.md). |
-| SC-004: AI-assisted tests have human dispositions and security findings have explicit status. | T003, T005 | Reviewed AI suggestions; ran redacted Gitleaks scans and npm audit; checked `NVD_API_KEY` availability. | Human decisions recorded; five scanner false positives reviewed per scan; npm audit 0; Dependency-Check not run. [AI review](specs/010-delivery-evidence/ai-test-review.md), [security review](specs/010-delivery-evidence/security-review.md). |
-| SC-005: README/runbook instructions are exercised or labelled unverified. | T009 | Compared documented commands with the backend, frontend and Inso runs; reviewed the run-owned environment cleanup. | Added commands and observed results match; temporary Inso install limitation and unrun Dependency-Check are explicit. [README](README.md), [runbook](docs/runbook.md). |
-| SC-006: Handoff links reports, API materials, security review, documentation, PR and demo or states blockers. | T009-T013 | Reviewed report links and the template-compliant PR; confirmed the separate access/video/deployment gates. | [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) publishes the F-010 evidence. Reviewer-access changes, video upload, and deployment remain unauthorized. |
-| Preserved behavior: API contract, authorization/ownership, CSRF, pricing, idempotency, mock payment and existing journeys remain unchanged. | T003-T008 | Full backend/frontend checks; Inso and supplemental API responses; scripted UI journey against the isolated environment. | Full backend and frontend verification passed. No product API/runtime change was made. A stale basket-count observation is recorded above for separate assessment. |
+| SC-001: All documented API operations are represented and outcomes recorded. | T006-T008 | Recounted `api/openapi.yaml`; validated the 47-case Insomnia collection, ran its eligible initial cases, and exercised the remaining eligible operations directly against the isolated API. | 47/47 mapped; 44 operation-level passes, 3 privileged cases blocked, and 0 operation-level not-run. Inso executed 21 passes; 23 supplemental calls used PowerShell. [Mapping](./contracts/api-operation-coverage.md), [results](./endpoint-results.md). |
+| SC-002: Executed persistent API writes have their effects checked in controlled data. | T008 | Initial read-only row-count checks, supplemental API read-backs, terminal-state SQL audit, and a targeted fresh run with immediate read-only SQL snapshots after six cart writes. | Registration/address effects and terminal order, payment, cancellation, return, review, address, wishlist/follow, and cart states were verified. Immediate SQL snapshots confirmed each of the six cart mutation effects, including unchanged points balance. Other supplemental writes still have terminal-state SQL evidence and API read-backs rather than per-write snapshots; see [results](./endpoint-results.md). |
+| SC-003: Exact test counts, coverage, and unavailable checks are reported without a new threshold. | T001-T004 | `.\mvnw.cmd -B -ntp clean verify`; `npm run test:coverage`; frontend typecheck, lint, build and audit. | Backend 589 passed, no failures/errors/skips; frontend 85 tests/15 files passed. Native coverage and command outcomes are in this report and [quickstart](./quickstart.md). |
+| SC-004: AI-assisted tests have human dispositions and security findings have explicit status. | T003, T005 | Reviewed AI suggestions; ran redacted Gitleaks scans and npm audit; checked `NVD_API_KEY` availability. | Human decisions recorded; five scanner false positives reviewed per scan; npm audit 0; Dependency-Check not run. [AI review](./ai-test-review.md), [security review](./security-review.md). |
+| SC-005: README/runbook instructions are exercised or labelled unverified. | T009 | Compared documented commands with the backend, frontend and Inso runs; reviewed the run-owned environment cleanup. | Added commands and observed results match; temporary Inso install limitation and unrun Dependency-Check are explicit. [README](../../README.md), [runbook](../../docs/runbook.md). |
+| SC-006: Handoff links reports, API materials, security review, documentation, PR and demo or states blockers. | T009-T013 | Reviewed report links, the PR #2 and PR #6 bodies and changed files, video/script paths, and authorization status. | [PR #2](https://github.com/rav17/bookworm-bookstore/pull/2) was published and merged; its body links the API contract, collection, and dated verification evidence. [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) publishes the 2026-12-11 supplemental API evidence. The video and script remain local; reviewer access was not changed, no upload or deployment occurred. |
+| Preserved behavior: API contract, authorization/ownership, CSRF, pricing, idempotency, mock payment and existing journeys remain unchanged. | T003-T008 | Full backend/frontend checks; Inso and supplemental API responses; scripted UI journey against the isolated environment. | F-010 changed test/coverage tooling and evidence, not product API/runtime behavior. The historical basket-count observation above was later addressed in a separate fix; its focused component and checkout E2E verification passed (see linked bug report). |
 | Edge case: missing roles or fixtures are not reported as passed. | T008 | Compared each operation's prerequisites with the isolated run and recorded outcomes. | Three privileged cases are blocked. The other 44 operations have pass evidence; 23 of those were supplemental direct-HTTP calls, not Inso collection runs. |
 | Edge case: secrets/private data are absent from reports and recording. | T005, T010 | Reviewed redacted Gitleaks findings and sampled demo frames/script; used only synthetic values. | No live secret or real personal/payment data identified. Gitleaks heuristic false positives are disclosed. |
-| Edge case: PR publication requires authorization; access changes and video upload remain separately gated. | T010-T013 | Confirm the F-010 PR was authorized and verify that access changes, video upload, and deployment remain separate gates. | [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) is open; no reviewer-access change, video upload, or deployment occurred. |
+| Edge case: PR publication requires authorization; access changes and video upload remain separately gated. | T010-T013 | Confirm the owner authorized each publication before opening the PR; distinguish it from reviewer access, video upload and deployment. | PR #2 was published after separate authorization and later merged. PR #6 was opened after a further separate authorization and is open. No reviewer invitation/access change, video upload, or deployment occurred. |
 
 - Commands and environment: Commands were run from the documented `backend/`,
   `frontend/`, or repository-root directories. The API and browser demo used
@@ -205,8 +223,9 @@ describe the actual review performed instead of inventing runtime tests. -->
   passed 589/589. Unrelated F-009 worktree changes were preserved.
 - Regression results: Backend full verification passed; frontend coverage,
   typecheck, lint, build, and dependency audit passed. The demo reached
-  confirmed simulated payment. One stale basket-count display is disclosed
-  above and was not modified.
+  confirmed simulated payment. A later, separate basket-count repair passed
+  the focused placement suite and successful-checkout E2E test; see the linked
+  bug verification report.
 - Checks not run, blocked, or failed, and why: Maven Dependency-Check was not
   run because `NVD_API_KEY` was unavailable. Three privileged operations
   remain blocked. The Inso runner did not execute 23 cases; those 23
@@ -232,10 +251,11 @@ to select an approach, clarify, or stop. -->
   schema or runtime contract changed. <!-- N/A with reason if not applicable. -->
 - Unresolved risks, temporary exceptions, and follow-up work: Run
   Dependency-Check when an authorized NVD key is available; execute the
-  three privileged API operations only with an approved test role; separately
-  assess the stale basket-count display. Some supplemental writes have
-  terminal-state SQL evidence and API read-backs rather than per-write SQL
-  snapshots. Required reviewers remain unconfirmed; the demo remains local.
+  three privileged API operations only with an approved test role. Some
+  supplemental writes have terminal-state SQL evidence and API read-backs
+  rather than per-write SQL snapshots. Required reviewers remain
+  unconfirmed. The demo remains local and unpublished; no reviewer access
+  changes or deployment occurred.
 
 ## Review checklist
 
@@ -252,18 +272,21 @@ checking an inapplicable item. This template does not run or enforce CI gates. -
 
 ## Approval requested
 
-- Decision and exact scope being approved: Review the F-010 API and delivery
-  evidence in this PR. PR publication is authorized; merge remains subject to
-  the required reviews. No approval is requested for access changes, video
+- Decision and exact scope being approved: Review the F-010 supplemental API
+  evidence in PR #6 (the 2026-12-11 direct-HTTP run and targeted per-write
+  SQL snapshots). The original F-010 delivery was published and merged as
+  PR #2. PR #6 publication is authorized; merge remains subject to the
+  required reviews. No approval is requested for access changes, video
   upload, or deployment.
-- Artifact/change summary: Local F-010 coverage, API, security, documentation,
-  and synthetic demo evidence.
+- Artifact/change summary: Updated F-010 API coverage, endpoint results,
+  quickstart, Insomnia collection notes, tasks, and this report; synthetic
+  demo retained locally.
 - Actual review and validation findings: See the verification table and
   linked reports above.
 - Remaining risks and exceptions: Dependency-Check is unrun; three privileged
-  API operations remain blocked, and 23 cases were not run through Inso (they
-  were exercised separately via direct HTTP); a stale basket-count display
-  awaits separate assessment.
-- What approval authorizes: Review and comment on this F-010 evidence PR.
-  Merge only after required reviews; reviewer-access changes, video sharing,
-  and deployment require separate authorization. <!-- Merge only, further implementation, etc. Deployment requires separate authorization. -->
+  API operations remain blocked; 23 operations passed by direct HTTP rather
+  than Inso; other supplemental writes lack per-write SQL snapshots; the demo
+  remains local and unpublished.
+- What approval authorizes: Review and comment on PR #6. Merge only after
+  required reviews; reviewer-access changes, video sharing, and deployment
+  require separate authorization. <!-- Merge only, further implementation, etc. Deployment requires separate authorization. -->

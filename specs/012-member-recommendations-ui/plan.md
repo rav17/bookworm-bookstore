@@ -4,7 +4,9 @@
 2026-12-11 | **Input**: [Approved CAT-09 storefront specification](spec.md)
 
 **Status**: Design and tasks approved. Implementation was authorized, verified,
-and accepted. Publication remains pending.
+and accepted. Published in [PR #1](https://github.com/rav17/bookworm-bookstore/pull/1),
+merged to `main` by @rav17 on 2026-12-11 (merge commit `9530e4f`). No reviewer
+approval or comments were recorded.
 
 ## Summary
 
@@ -41,7 +43,7 @@ as follows:
 | Security | The authenticated GET derives ownership from the server session. No caller-supplied identity, credentials in code, private list persistence, or private-data logging. Preserve Problem Details and session expiry. Existing password policy, CORS, operational endpoints, order/payment state machines, locks and idempotency are unaffected. |
 | Dependencies | Reuse installed pinned dependencies. No additions or version changes; no new dependency scan claimed. |
 | Quality and evidence | Keyboard and session-isolation assertions, guest/401, error/retry, and home regression are required. No new server logic requiring slice/database tests; existing backend tests are evidence of design intent only. No new clock, suppressions or money model. Record actual runs and unrun checks separately. |
-| Scope and approval | Brownfield baseline and alternatives in [research](research.md). Specification, design, tasks, and analysis were approved before implementation; implementation was separately authorized and accepted. Publication remains pending. |
+| Scope and approval | Brownfield baseline and alternatives in [research](research.md). Specification, design, tasks, and analysis were approved before implementation; implementation was separately authorized and accepted. Published in [PR #1](https://github.com/rav17/bookworm-bookstore/pull/1), merged to `main` by @rav17 on 2026-12-11 (`9530e4f`); no reviewer approval or comments were recorded. |
 
 ## Project Structure
 

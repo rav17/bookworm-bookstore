@@ -144,7 +144,7 @@ the reason; they are not reported as passed.
 ## Handoff rules
 
 README/runbook commands and observed results are recorded in the root
-documentation. A local template-based PR-body draft is included in
-[verification-report.md](./verification-report.md); no PR was created or
-published. Reviewer-access changes, video upload, and deployment remain gated
+documentation. The template-based PR #6 body is included in
+[verification-report.md](./verification-report.md). The [T013 delivery record](./tasks.md#phase-7-convergence)
+tracks the published pull requests. Reviewer-access changes, video upload, and deployment remain gated
 on separate explicit approval.

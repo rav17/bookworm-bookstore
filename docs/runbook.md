@@ -307,5 +307,6 @@ shell; the prior F-001 scan is not current F-010 evidence. See the
 
 The 22-second synthetic shopping demo was reviewed and remains in local
 session storage; its script and video are linked from the verification report.
-The PR-body draft is also local. No PR was created/published, reviewer access
-was not changed, the video was not uploaded, and nothing was deployed.
+See the [F-010 handoff status](../specs/010-delivery-evidence/tasks.md#phase-7-convergence)
+for the pull request. PR publication does not grant reviewer access, share
+the video, or authorize deployment.

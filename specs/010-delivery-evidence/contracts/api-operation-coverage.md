@@ -2,7 +2,9 @@
 
 ## Source of truth
 
-`api/openapi.yaml` is the authoritative API inventory. The implementation-time recount found **47 method/path operations**. The mapping below is generated from that contract and must be refreshed whenever the OpenAPI inventory changes.
+The [OpenAPI contract](../../../api/openapi.yaml) defines each operation's parameters, security requirements and responses. To browse it in Swagger UI, start the backend with the `local` profile as described in the [runbook](../../../docs/runbook.md) and open `http://localhost:8080/docs/index.html`. No running service is needed to review the contract or the recorded evidence.
+
+Use the `operationId` to trace a contract entry to its Insomnia request below, then check the [execution results](../endpoint-results.md) for what actually happened. For example, `registerMember` (`POST /api/v1/members`) expects HTTP 201; the recorded run also checked the synthetic member count went from 0 to 1. `payForOrder` has a collection case too, but the Inso run did not exercise its order fixture; it passed only in the supplemental direct-HTTP run. **47 mapped operations does not mean 47 passed tests.** Refresh the mapping when the contract changes.
 
 ## Current operation mapping
 
