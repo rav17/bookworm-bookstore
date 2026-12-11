@@ -210,6 +210,20 @@ test.describe("checkout placement and simulated payment", () => {
     await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+\/payment$/i);
   });
 
+  test("shows an empty basket count after a successful UPI checkout", async ({ page, shoppingMember }) => {
+    await signIn(page, shoppingMember);
+    await addBookFormat(page, seededBooks.lanternArchive.id, "PAPERBACK");
+    await addDefaultAddress(page);
+    await page.goto("/checkout");
+    await acceptAndPlace(page);
+    await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+\/payment$/i);
+
+    await payWith(page, "UPI", "Approved");
+
+    await expect(page.getByRole("heading", { name: "Order confirmed" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Basket (0)" })).toBeVisible();
+  });
+
   test("session expiry during checkout clears the accepted review before any order or payment", async ({
     page,
     shoppingMember,

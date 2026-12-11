@@ -94,8 +94,14 @@ server-calculated ₹600.00 checkout, choose the approved simulated UPI outcome,
 and reach an order confirmation. Actual outcome: all assertions passed and
 the confirmation displayed payment success, the selected item, and ₹600.00.
 After confirmation, the header briefly displayed a stale basket count of 1;
-opening the basket showed it empty and the header count 0. This observation
-was not changed in F-010 and is left for separate assessment.
+opening the basket showed it empty and the header count 0. This was outside
+F-010's scope at the time. It was subsequently assessed, fixed, and verified
+on 2026-12-11: the successful-checkout E2E test now reaches confirmation with
+`Basket (0)` without opening the basket, and the focused placement suite
+passes. See the [bug assessment](../../.specify/bugs/stale-basket-count/assessment.md),
+[fix](../../.specify/bugs/stale-basket-count/fix.md), and
+[verification](../../.specify/bugs/stale-basket-count/test.md). The historical
+F-010 run itself was not rerun or retroactively changed.
 
 ## Unrun, blocked, and authorization-gated work
 
@@ -109,9 +115,12 @@ was not changed in F-010 and is left for separate assessment.
   the synthetic checkout demonstration was separately executed and reviewed.
 - No production/shared database, live payment provider, or deployed service
   was used.
-- No PR was created or published, reviewer access was not changed, the video
-  was not uploaded, and no deployment occurred. These actions require
-  separate explicit authorization.
+- At the time this report was first prepared, no PR had been created or
+  published. After separate explicit authorization, the
+  [F-010 delivery PR #2](https://github.com/rav17/bookworm-bookstore/pull/2)
+  was published and merged to `main` by @rav17 on 2026-12-11 (`28a36aa`).
+  Reviewer access was not changed, the video was not uploaded, and no
+  deployment occurred.
 
 ## Final cross-cutting checks
 
@@ -170,11 +179,11 @@ describe the actual review performed instead of inventing runtime tests. -->
 | SC-003: Exact test counts, coverage, and unavailable checks are reported without a new threshold. | T001-T004 | `.\mvnw.cmd -B -ntp clean verify`; `npm run test:coverage`; frontend typecheck, lint, build and audit. | Backend 589 passed, no failures/errors/skips; frontend 85 tests/15 files passed. Native coverage and command outcomes are in this report and [quickstart](./quickstart.md). |
 | SC-004: AI-assisted tests have human dispositions and security findings have explicit status. | T003, T005 | Reviewed AI suggestions; ran redacted Gitleaks scans and npm audit; checked `NVD_API_KEY` availability. | Human decisions recorded; five scanner false positives reviewed per scan; npm audit 0; Dependency-Check not run. [AI review](./ai-test-review.md), [security review](./security-review.md). |
 | SC-005: README/runbook instructions are exercised or labelled unverified. | T009 | Compared documented commands with the backend, frontend and Inso runs; reviewed the run-owned environment cleanup. | Added commands and observed results match; temporary Inso install limitation and unrun Dependency-Check are explicit. [README](../../README.md), [runbook](../../docs/runbook.md). |
-| SC-006: Handoff links reports, API materials, security review, documentation, PR and demo or states blockers. | T009-T012 | Reviewed report links, local PR draft, video/script paths, and authorization status. | Evidence links are present. PR/video remain local; no PR publication, access change, upload, or deployment occurred. |
-| Preserved behavior: API contract, authorization/ownership, CSRF, pricing, idempotency, mock payment and existing journeys remain unchanged. | T003-T008 | Full backend/frontend checks; Inso responses; scripted UI journey against the isolated environment. | Full backend and frontend verification passed. No product API/runtime change was made. A stale basket-count observation is recorded above for separate assessment. |
+| SC-006: Handoff links reports, API materials, security review, documentation, PR and demo or states blockers. | T009-T013 | Reviewed report links, PR #2 body and changed files, video/script paths, and authorization status. | [PR #2](https://github.com/rav17/bookworm-bookstore/pull/2) was published and merged; its body links the API contract, collection, and dated verification evidence. The video and script remain local; reviewer access was not changed, no upload or deployment occurred. |
+| Preserved behavior: API contract, authorization/ownership, CSRF, pricing, idempotency, mock payment and existing journeys remain unchanged. | T003-T008 | Full backend/frontend checks; Inso responses; scripted UI journey against the isolated environment. | F-010 changed test/coverage tooling and evidence, not product API/runtime behavior. The historical basket-count observation above was later addressed in a separate fix; its focused component and checkout E2E verification passed (see linked bug report). |
 | Edge case: missing roles or fixtures are not reported as passed. | T008 | Compared each operation's prerequisites with the isolated run and recorded outcomes. | Three privileged cases are blocked; 23 cases are not run with reasons. |
 | Edge case: secrets/private data are absent from reports and recording. | T005, T010 | Reviewed redacted Gitleaks findings and sampled demo frames/script; used only synthetic values. | No live secret or real personal/payment data identified. Gitleaks heuristic false positives are disclosed. |
-| Edge case: external publication and access changes remain gated. | T010, T011 | Checked repository and handoff actions. | No PR was created/published, reviewer access changed, video uploaded, or deployment performed. |
+| Edge case: PR publication, access changes and video upload remain gated. | T010-T013 | Confirm the owner authorized publication before opening the PR; distinguish it from reviewer access, video upload and deployment. | PR #2 was published after separate authorization and later merged. No reviewer invitation/access change, video upload, or deployment occurred. |
 
 - Commands and environment: Commands were run from the documented `backend/`,
   `frontend/`, or repository-root directories. The API and browser demo used
@@ -187,8 +196,9 @@ describe the actual review performed instead of inventing runtime tests. -->
   passed 589/589. Unrelated F-009 worktree changes were preserved.
 - Regression results: Backend full verification passed; frontend coverage,
   typecheck, lint, build, and dependency audit passed. The demo reached
-  confirmed simulated payment. One stale basket-count display is disclosed
-  above and was not modified.
+  confirmed simulated payment. A later, separate basket-count repair passed
+  the focused placement suite and successful-checkout E2E test; see the linked
+  bug verification report.
 - Checks not run, blocked, or failed, and why: Maven Dependency-Check was not
   run because `NVD_API_KEY` was unavailable. Three operations were blocked
   for the unprovisioned authorized role; 23 were not run for missing fixture
@@ -212,10 +222,9 @@ to select an approach, clarify, or stop. -->
 - Breaking changes, migrations, rollout, and rollback: N/A; no application
   schema or runtime contract changed.
 - Unresolved risks, temporary exceptions, and follow-up work: Run
-  Dependency-Check when an authorized NVD key is available; execute the
-  remaining API cases with approved fixtures/roles; separately assess the
-  stale basket-count display. Keep the demo, reports and PR draft local until
-  separately authorized.
+  Dependency-Check when an authorized NVD key is available and execute the
+  remaining API cases with approved fixtures/roles. The demo remains local
+  and unpublished; no reviewer access changes or deployment occurred.
 
 ## Review checklist
 
@@ -232,15 +241,15 @@ checking an inapplicable item. This template does not run or enforce CI gates. -
 
 ## Approval requested
 
-- Decision and exact scope being approved: No new implementation approval is
-  requested. This is an unpublished local draft; explicit authorization is
-  still required for PR publication, access changes, video upload, or deployment.
-- Artifact/change summary: Local F-010 coverage, API, security, documentation,
-  and synthetic demo evidence.
+- Decision and exact scope being approved: This report records the original
+  authorization gate and subsequent F-010 PR #2 publication/merge. No new
+  implementation or external-action approval is requested.
+- Artifact/change summary: F-010 coverage, API, security and documentation
+  evidence; published PR #2; synthetic demo retained locally.
 - Actual review and validation findings: See the verification table and
   linked reports above.
 - Remaining risks and exceptions: Dependency-Check is unrun; API cases remain
-  blocked/not run; a stale basket-count display awaits separate assessment.
-- What approval authorizes: No external action by itself. A separate explicit
-  approval is required for PR publication, reviewer access, video sharing, or
-  deployment.
+  blocked/not run; the demo remains local and unpublished.
+- What approval authorizes: No new external action. The prior authorization
+  covered publication of PR #2 only; reviewer access, video sharing, and
+  deployment remain separate actions and were not performed.
