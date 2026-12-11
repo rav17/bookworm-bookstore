@@ -93,11 +93,19 @@ finally {
 
 The directory-based `--workingDir "api\insomnia"` form did not load the
 collection; point `--workingDir` directly at the YAML file as shown. The
-implementation represented all **47** OpenAPI method/path operations and
-executed **21 passed**, **3 blocked**, and **23 not-run** cases. Registration
-and address creation/deletion effects were checked with read-only database
-queries; reads had no observed persistent mutation. See
-[endpoint-results.md](./endpoint-results.md) and
+initial Inso run executed **21 passed** cases; **3 privileged** cases were
+blocked and **23** were not run by Inso. On 2026-12-11, the 23 eligible
+operations were exercised separately with direct PowerShell HTTP requests:
+all returned their expected statuses, and response fields/read-backs were
+checked. A terminal-state read-only SQL audit confirmed the resulting
+synthetic order, payment, cancellation, return, review, address,
+wishlist/follow, and cart state. A targeted 2026-12-11 follow-up reran the six
+cart mutation operation IDs and took an immediate read-only SQL snapshot after
+each successful response. Other supplemental writes still have terminal-state
+SQL evidence and API read-backs rather than per-write snapshots; see
+[endpoint-results.md](./endpoint-results.md) for the evidence boundary and
+the separate Inso/manual outcome totals. The targeted reruns do not change the
+unique-operation coverage totals. See also
 [api-operation-coverage.md](./contracts/api-operation-coverage.md).
 
 Perform any read-only database-effect queries inside the `try` block while
