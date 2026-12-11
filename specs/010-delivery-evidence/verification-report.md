@@ -141,9 +141,14 @@ F-010 run itself was not rerun or retroactively changed.
   was published and merged to `main` by @rav17 on 2026-12-11 (`28a36aa`).
   After a further separate authorization,
   [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) was opened
-  against `main` with the 2026-12-11 supplemental API evidence; it is open.
+  against `main` with the 2026-12-11 supplemental API evidence and merged by
+  @rav17 on 2026-12-11 as `41d7e6f`.
   Reviewer access was not changed, the video was not uploaded, and no
   deployment occurred.
+
+Post-merge record (2026-12-11): GitHub confirms PR #6 was merged to `main` by
+@rav17 as merge commit `41d7e6fa9e035da28da8df32b69767599f1e7711`. The
+submitted PR body below is retained as it appeared at publication time.
 
 ## Final cross-cutting checks
 
