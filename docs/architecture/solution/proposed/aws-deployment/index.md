@@ -7,8 +7,21 @@ implemented, and not accepted as current state.
 
 The user approved a region-neutral, high-availability AWS proposal. It covers
 the implemented Spring Boot backend API and its PostgreSQL dependency only.
-The React UI is not implemented and is not included. The accepted current-state
-deployment-units view remains unchanged.
+The F-009 React storefront is implemented in the current system but remains
+outside this backend/PostgreSQL-only proposal. Its AWS hosting and production
+origin are unresolved, and deployment remains unauthorized. The accepted
+current-state deployment-units view remains unchanged.
+
+**F-009 scope clarification authoring approval:** The user approved updating
+this decision record and the shared current-state index to record the
+implemented storefront's exclusion from this backend-only proposal and its
+unresolved hosting. No diagram, service choice, topology, or deployment was
+authorized.
+
+**F-009 scope clarification acceptance:** The user accepted this
+decision-record and index update after reviewing its scope and validation.
+This confirms only the explanatory scope/source correction; it does not select
+AWS services or authorize infrastructure or deployment.
 
 The proposal assumes at least two backend tasks across two logical Availability
 Zones and a Multi-AZ database. Because the current servlet sessions are local to
@@ -104,7 +117,7 @@ requirements.
 | Cell IDs | Traceability |
 |---|---|
 | `aws-cloud`, `aws-region`, `vpc`, `public-subnets`, `app-subnets`, `data-subnets` | User-approved AWS target and high-availability profile; account, region, and AZ names remain undecided. |
-| `api-client` | [Current architecture index](../../current/index.md) distinguishes an external browser/API client from an implemented frontend. |
+| `api-client` | The current architecture includes the implemented F-009 storefront, but this proposal treats callers as external because frontend hosting is not selected. See the [F-009 plan](../../../../../specs/009-frontend-shopping/plan.md) and [current architecture index](../../current/index.md). |
 | `alb`, `ecs-scheduler`, `fargate-service`, `ecr`, `aws-services` | Proposed AWS service choices, informed by the AWS [Fargate example](https://docs.aws.amazon.com/cdk/v2/guide/ecs-example.md); current [backend build](../../../../../backend/pom.xml) has the Spring Boot Maven plugin but no container image pipeline is established. `ecs-scheduler` is an unconnected icon showing the Amazon ECS service that runs the Fargate tasks; all connectors attach to `fargate-service`. `aws-services` is the regional supporting-services panel. |
 | `rds`, `data-subnets` | Existing PostgreSQL 18 technology is evidenced by the [F-001 specification](../../../../../specs/001-platform-foundation/spec.md), [backend configuration](../../../../../backend/src/main/resources/application.yml), and [Maven dependencies](../../../../../backend/pom.xml). Managed-region version availability remains open. |
 | `session-store`, `fargate-session` | [F-002 plan](../../../../../specs/002-member-access/plan.md) and [data model](../../../../../specs/002-member-access/data-model.md) state that current sessions are process-local and horizontal deployment requires a shared store and reviewed cookie/proxy policy. |
@@ -195,3 +208,8 @@ deployment was authorized or changed.
   legible, with no clipping or overlapping labels.
 - All 99 local Markdown links across this index and the shared current-state
   index resolve. Interactive editing remains untested.
+- After the F-009 scope clarification on 2026-12-11, all 438 local links in the
+  shared current-state index and all 20 local links in this proposed index
+  resolve. Scoped `git diff --check` passed for both indices. The accepted
+  diagrams were not changed or rerendered; no application tests or AWS
+  validation were run.

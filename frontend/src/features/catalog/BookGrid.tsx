@@ -3,11 +3,11 @@ import { formatAuthors, formatPrice } from "../../shared/lib/format";
 import type { BookSummary } from "./catalogApi";
 
 /** Links carry the current location so the detail page can offer a way back to it. */
-export function BookGrid({ books }: { books: readonly BookSummary[] }) {
+export function BookGrid({ books, ariaLabel }: { books: readonly BookSummary[]; ariaLabel?: string }) {
   const location = useLocation();
   const from = `${location.pathname}${location.search}`;
   return (
-    <ul className="book-grid">
+    <ul className="book-grid" aria-label={ariaLabel}>
       {books.map((book) => (
         <li key={book.id}>
           <article className="book-card">

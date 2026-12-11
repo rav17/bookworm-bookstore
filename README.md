@@ -119,9 +119,11 @@ System Context, Architecture Overview, Logical Components, and Security
 viewpoint incorporate the customer lifecycle UI follow-up and are accepted
 with their recorded limitations. The Use Cases view is unchanged because its
 existing goals cover the implemented journeys; existing Stage 2 sequences
-retain their prior named-scenario scopes. The architecture-on-a-page now
-summarizes F-001 through F-009 plus the customer lifecycle UI follow-up and was
-accepted by the user on 2026-12-11.
+retain their prior named-scenario scopes. The architecture-on-a-page,
+previously accepted through F-009 and the customer lifecycle UI follow-up, now
+also identifies the implemented F-012 member recommendations page. This
+revision was accepted by the user on 2026-12-11 with the limitations recorded
+in the shared architecture index.
 See the [editable Draw.io
 source](docs/architecture/solution/current/architecture-on-a-page.drawio).
 The disposable Draw.io desktop copy displayed the diagram after its view was
@@ -129,8 +131,11 @@ reset; direct editing and saving in the editor remain unverified.
 
 ![Book Worm current architecture at a glance](docs/architecture/solution/current/architecture-on-a-page.png)
 
-The [accepted deployment-units view](docs/architecture/solution/current/deployment-units.drawio)
-intentionally omits host, provider, and production placement.
+The [Deployment Units view](docs/architecture/solution/current/deployment-units.drawio)
+now includes F-009's separately built browser storefront and its API
+relationship to the existing backend. The user accepted this revision on
+2026-12-11; the browser serving host and production placement remain
+unspecified.
 
 Local secrets, build output, raw logs, generated knowledge graphs, IDE workspace
 state, and the original course slide deck are not published. CI, deployment,

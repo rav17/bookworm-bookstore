@@ -5,7 +5,7 @@
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="title" value="Book Worm - Current System Context (F-001-F-009 + Lifecycle UI)" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#1B1F24;" vertex="1" parent="1">
+        <mxCell id="title" value="Book Worm - Current System Context (F-001-F-009 + F-012 + Lifecycle UI)" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#1B1F24;" vertex="1" parent="1">
           <mxGeometry x="40" y="20" width="1020" height="40" as="geometry"/>
         </mxCell>
         <mxCell id="client" value="Member / ADMIN API clients&lt;br&gt;&lt;small&gt;Existing backend operations&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="1">
@@ -14,7 +14,7 @@
         <mxCell id="visitor" value="Visitor / Member&lt;br&gt;&lt;small&gt;Browser shopper&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="25" y="175" width="180" height="65" as="geometry"/>
         </mxCell>
-        <mxCell id="storefront" value="Book Worm Storefront&lt;br&gt;&lt;small&gt;React + TypeScript SPA; F-009&lt;br&gt;Discovery, account/session, basket/addresses&lt;br&gt;Checkout/mock payment, orders / Buy Again&lt;br&gt;Cancellation / returns&lt;br&gt;Shipment and refund progress&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#75B798;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
+        <mxCell id="storefront" value="Book Worm Storefront&lt;br&gt;&lt;small&gt;React + TypeScript SPA; F-009 / F-012&lt;br&gt;Discovery, account/session, recommendations&lt;br&gt;Basket/addresses, checkout, orders / Buy Again&lt;br&gt;Cancellation / returns&lt;br&gt;Shipment and refund progress&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#75B798;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
           <mxGeometry x="270" y="155" width="250" height="140" as="geometry"/>
         </mxCell>
         <mxCell id="backend" value="Book Worm Backend&lt;br&gt;&lt;small&gt;Catalogue, member, engagement,&lt;br&gt;cart, order, payment and shipping APIs&lt;br&gt;Spring Boot modular monolith&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
@@ -46,10 +46,10 @@
         <mxCell id="backend-database" value="JDBC / SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;strokeWidth=1.5;endArrow=block;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" parent="1" source="backend" target="database">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="scope-note" value="Implemented: F-001-F-008 backend and F-009 storefront US1-US5 plus customer lifecycle UI. Signed-in owners confirm cancellation, review physical returns, and refresh separate order/shipment/refund progress through existing F-007 APIs. Backend owns eligibility, cumulative quantities, financial outcomes and authorization. No staff controls or carrier integration are added to the UI. F-008 recommendations/reviews/lists remain deferred UI. Payments are mock; shipping/return operations are manual. Production hosting/origin remain unresolved." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=12;align=left;spacing=8;" vertex="1" parent="1">
+        <mxCell id="scope-note" value="Implemented: F-001-F-008 backend; F-009 storefront US1-US5 and customer lifecycle UI; F-012 member recommendations UI. Recommendations use the existing member API; no backend/schema change. Signed-in owners confirm cancellation, review physical returns, and refresh separate order/shipment/refund progress through existing F-007 APIs. Backend owns eligibility, cumulative quantities, financial outcomes and authorization. F-008 review, wishlist, and writer-follow screens remain deferred. No staff controls or carrier integration are added to the UI. Payments are mock; shipping/return operations are manual. Production hosting/origin remain unresolved." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=12;align=left;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="230" y="420" width="670" height="175" as="geometry"/>
         </mxCell>
-        <mxCell id="legend" value="Green: F-009 browser storefront. Blue: backend system. Gray: external callers. Purple: data store. Arrows: evidenced interactions; double arrow: request/response." style="text;whiteSpace=wrap;html=1;align=center;fontSize=14;strokeColor=none;fillColor=none;fontColor=#5A626E;" vertex="1" parent="1">
+        <mxCell id="legend" value="Green: F-009 / F-012 browser storefront. Blue: backend system. Gray: external callers. Purple: data store. Arrows: evidenced interactions; double arrow: request/response." style="text;whiteSpace=wrap;html=1;align=center;fontSize=14;strokeColor=none;fillColor=none;fontColor=#5A626E;" vertex="1" parent="1">
           <mxGeometry x="150" y="610" width="800" height="50" as="geometry"/>
         </mxCell>
       </root>
