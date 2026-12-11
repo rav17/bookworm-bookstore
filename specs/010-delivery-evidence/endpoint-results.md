@@ -65,14 +65,42 @@ The initial Inso run passed these 21 cases:
   returned selected points to 0 without changing the balance; and
   `removeCartItem` left no matching cart line.
 - This closes the intermediate SQL-evidence gap for those six cart writes.
-  Other supplemental write operations still have terminal-state SQL evidence
-  and API read-backs rather than a SQL snapshot immediately after each write;
-  that limitation remains.
-- To satisfy `requestOrderReturn`'s delivered-order precondition, the run set
-  the synthetic order/shipment status and order history directly in the
-  disposable database. No operations identity or shipment-event API was used;
-  this validates the customer return request against delivered state, not the
-  privileged delivery workflow.
+  The remaining supplemental business writes were checked in a separate
+  run-owned environment below.
+- A follow-up on 2026-12-11 used direct HTTP with one synthetic member; this
+  was not an Inso run. Each listed successful business write was followed
+  immediately by a read-only PostgreSQL query:
+  - `registerMember` (201): one active member row.
+  - `createMemberAddress` (201): one saved address; `updateMemberAddress`
+    (200): the updated locality was present; `setDefaultMemberAddress` (200):
+    exactly one default address.
+  - `addBookToWishlist` / `removeBookFromWishlist` (204 each): row counts
+    changed from 1 to 0. `followWriter` / `unfollowWriter` (204 each): row
+    counts changed from 1 to 0.
+  - `setCartItemQuantity` (200): one cart line with quantity 1, used as the
+    order fixture.
+  - `placeOrder` (201) and `payForOrder` (200): one order line persisted,
+    followed by `CONFIRMED:CAPTURED`. `submitBookReview` (201): one five-star
+    review row.
+  - `buyAgain` (200): one cart line with quantity 1. `cancelOrder` (200):
+    `CANCELLED` order status and one cancellation row.
+  - A second `placeOrder` (201) and `payForOrder` (200) also produced one
+    order line and `CONFIRMED:CAPTURED`. After the run directly set that
+    disposable order and shipment to `DELIVERED` and inserted its history
+    row as test-fixture setup, `requestOrderReturn` (201) persisted one
+    `REQUESTED` return, one return line, and one return shipment.
+  - `createSession` and `getCheckoutQuote` were exercised, but are excluded
+    from SQL write snapshots: the quote is read-only and the session is
+    maintained by the application's in-memory HTTP session configuration.
+    No privileged shipment or return operation was called.
+- The new follow-up closed the immediate-SQL-evidence gap for the remaining
+  supplemental business writes. The delivered-order SQL was fixture setup,
+  not evidence of the privileged delivery workflow.
+- For the return-request scenarios, the delivered-order precondition was
+  established by setting the synthetic order/shipment status and order
+  history directly in the disposable database. No operations identity or
+  shipment-event API was used; this validates the customer return request
+  against delivered state, not the privileged delivery workflow.
 - An earlier follow-up attempt stopped before scenario execution when
   synthetic registration returned HTTP 429. No registration retry or
   rate-limit workaround was attempted in that environment; the later targeted
