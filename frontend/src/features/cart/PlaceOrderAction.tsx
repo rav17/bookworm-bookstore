@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { ApiError, describeError, getErrorMessage } from "../../shared/api/errors";
 import { saveRecoveryOperation, removeRecoveryOperation, type RecoveryOperation, type UUID } from "../../shared/api/recovery";
 import type { components } from "../../shared/api/schema";
+import { cartKeys } from "./cartApi";
 import { submitPlaceOrder } from "./placeOrder";
 
 type CheckoutQuote = components["schemas"]["CheckoutQuote"];
@@ -23,6 +25,7 @@ export function PlaceOrderAction({
   recoveryOperation,
   onReviewConflict,
 }: PlaceOrderActionProps) {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [acceptedReviewToken, setAcceptedReviewToken] = useState<string | null>(null);
   const [operation, setOperation] = useState<PlaceOrderOperation | null>(recoveryOperation ?? null);
@@ -63,6 +66,7 @@ export function PlaceOrderAction({
       try {
         const order = await submitPlaceOrder(activeOperation);
         removeRecoveryOperation(memberId, activeOperation.key);
+        await queryClient.invalidateQueries({ queryKey: cartKeys.cart });
         navigate(`/orders/${order.id}/payment`);
       } catch (submitError) {
         if (submitError instanceof ApiError && submitError.status === 409) {
