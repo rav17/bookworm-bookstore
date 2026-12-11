@@ -1,7 +1,8 @@
 # F-010 Delivery Verification Report
 
-**Status**: Local evidence prepared; no pull request, reviewer-access change,
-video upload, or deployment was performed.  
+**Status**: [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) is
+open against `main`. No reviewer-access change, video upload, or deployment
+was performed.
 **Date**: 2026-12-11
 
 **Scope**: Coverage reporting, reviewed AI-assisted tests, API operation
@@ -126,9 +127,9 @@ was not changed in F-010 and is left for separate assessment.
   the synthetic checkout demonstration was separately executed and reviewed.
 - No production/shared database, live payment provider, or deployed service
   was used.
-- No PR was created or published, reviewer access was not changed, the video
-  was not uploaded, and no deployment occurred. These actions require
-  separate explicit authorization.
+- [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) was created and
+  published after explicit authorization. Reviewer access was not changed,
+  the video was not uploaded, and no deployment occurred.
 
 ## Final cross-cutting checks
 
@@ -144,9 +145,9 @@ was not changed in F-010 and is left for separate assessment.
   listening. The five sampled demo-frame PNGs and crash logs from the
   disclosed memory-limited test attempt were removed.
 
-## Local pull request-body draft (not published)
+## Published pull request body (PR #6)
 
-The following draft preserves the repository template headings, comments,
+The submitted body preserves the repository template headings, comments,
 checklist items, and order. The repository has no confirmed reviewer names or
 related issue, so those remain pending/N/A rather than invented.
 
@@ -187,11 +188,11 @@ describe the actual review performed instead of inventing runtime tests. -->
 | SC-003: Exact test counts, coverage, and unavailable checks are reported without a new threshold. | T001-T004 | `.\mvnw.cmd -B -ntp clean verify`; `npm run test:coverage`; frontend typecheck, lint, build and audit. | Backend 589 passed, no failures/errors/skips; frontend 85 tests/15 files passed. Native coverage and command outcomes are in this report and [quickstart](specs/010-delivery-evidence/quickstart.md). |
 | SC-004: AI-assisted tests have human dispositions and security findings have explicit status. | T003, T005 | Reviewed AI suggestions; ran redacted Gitleaks scans and npm audit; checked `NVD_API_KEY` availability. | Human decisions recorded; five scanner false positives reviewed per scan; npm audit 0; Dependency-Check not run. [AI review](specs/010-delivery-evidence/ai-test-review.md), [security review](specs/010-delivery-evidence/security-review.md). |
 | SC-005: README/runbook instructions are exercised or labelled unverified. | T009 | Compared documented commands with the backend, frontend and Inso runs; reviewed the run-owned environment cleanup. | Added commands and observed results match; temporary Inso install limitation and unrun Dependency-Check are explicit. [README](README.md), [runbook](docs/runbook.md). |
-| SC-006: Handoff links reports, API materials, security review, documentation, PR and demo or states blockers. | T009-T012 | Reviewed report links and demo status; confirmed authorization for publishing this PR. | This PR publishes the F-010 evidence. Reviewer-access changes, video upload, and deployment remain unauthorized. |
+| SC-006: Handoff links reports, API materials, security review, documentation, PR and demo or states blockers. | T009-T013 | Reviewed report links and the template-compliant PR; confirmed the separate access/video/deployment gates. | [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) publishes the F-010 evidence. Reviewer-access changes, video upload, and deployment remain unauthorized. |
 | Preserved behavior: API contract, authorization/ownership, CSRF, pricing, idempotency, mock payment and existing journeys remain unchanged. | T003-T008 | Full backend/frontend checks; Inso and supplemental API responses; scripted UI journey against the isolated environment. | Full backend and frontend verification passed. No product API/runtime change was made. A stale basket-count observation is recorded above for separate assessment. |
 | Edge case: missing roles or fixtures are not reported as passed. | T008 | Compared each operation's prerequisites with the isolated run and recorded outcomes. | Three privileged cases are blocked. The other 44 operations have pass evidence; 23 of those were supplemental direct-HTTP calls, not Inso collection runs. |
 | Edge case: secrets/private data are absent from reports and recording. | T005, T010 | Reviewed redacted Gitleaks findings and sampled demo frames/script; used only synthetic values. | No live secret or real personal/payment data identified. Gitleaks heuristic false positives are disclosed. |
-| Edge case: external publication and access changes remain gated. | T010, T011 | Confirmed the F-010 PR publication scope and checked the separate access/video/deployment gates. | This PR publishes the approved F-010 evidence only; no reviewer-access change, video upload, or deployment is included or authorized. |
+| Edge case: PR publication requires authorization; access changes and video upload remain separately gated. | T010-T013 | Confirm the F-010 PR was authorized and verify that access changes, video upload, and deployment remain separate gates. | [PR #6](https://github.com/rav17/bookworm-bookstore/pull/6) is open; no reviewer-access change, video upload, or deployment occurred. |
 
 - Commands and environment: Commands were run from the documented `backend/`,
   `frontend/`, or repository-root directories. The API and browser demo used
