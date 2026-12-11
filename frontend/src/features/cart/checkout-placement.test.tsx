@@ -120,6 +120,26 @@ describe("checkout order placement", () => {
     expect(localStorage.getItem("bookworm.recovery.v1")).toBeNull();
   });
 
+  it("refreshes the shared basket query after successful order placement", async () => {
+    let currentCart = cart([cartLine()]);
+    server.use(
+      http.get("*/api/v1/cart", () => HttpResponse.json(currentCart)),
+      http.get("*/api/v1/members/me/addresses", () => HttpResponse.json([address()])),
+      http.get("*/api/v1/checkout/quote", () => HttpResponse.json(quote())),
+      http.post("*/api/v1/orders", () => {
+        currentCart = cart([]);
+        return HttpResponse.json(pendingOrder(), { status: 201 });
+      }),
+    );
+
+    const { router } = renderApp("/checkout", member);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "I accept the current checkout terms" }));
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${orderId}/payment`));
+    expect(await screen.findByRole("link", { name: "Basket (0)" })).toBeVisible();
+  });
+
   it("invalidates stale terms and requires fresh acceptance before a new placement", async () => {
     let quoteReads = 0;
     let placementCount = 0;
