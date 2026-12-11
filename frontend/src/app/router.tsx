@@ -22,6 +22,10 @@ export const appRoutes: RouteObject[] = [
             lazy: async () => ({ Component: (await import("../features/catalog")).CatalogPage }),
           },
           {
+            path: "recommendations",
+            lazy: async () => ({ Component: (await import("../features/catalog")).RecommendationsPage }),
+          },
+          {
             path: "books/:bookId",
             lazy: async () => ({ Component: (await import("../features/product")).ProductDetailPage }),
           },

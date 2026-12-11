@@ -119,9 +119,11 @@ System Context, Architecture Overview, Logical Components, and Security
 viewpoint incorporate the customer lifecycle UI follow-up and are accepted
 with their recorded limitations. The Use Cases view is unchanged because its
 existing goals cover the implemented journeys; existing Stage 2 sequences
-retain their prior named-scenario scopes. The architecture-on-a-page now
-summarizes F-001 through F-009 plus the customer lifecycle UI follow-up and was
-accepted by the user on 2026-12-11.
+retain their prior named-scenario scopes. The architecture-on-a-page,
+previously accepted through F-009 and the customer lifecycle UI follow-up, now
+also identifies the implemented F-012 member recommendations page. This
+revision was accepted by the user on 2026-12-11 with the limitations recorded
+in the shared architecture index.
 See the [editable Draw.io
 source](docs/architecture/solution/current/architecture-on-a-page.drawio).
 The disposable Draw.io desktop copy displayed the diagram after its view was

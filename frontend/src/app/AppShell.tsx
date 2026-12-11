@@ -88,6 +88,7 @@ export function AppShell() {
                 <>
                   <li><NavLink to="/addresses">Addresses</NavLink></li>
                   <li><NavLink to="/orders">Orders</NavLink></li>
+                  <li><NavLink to="/recommendations">Recommendations</NavLink></li>
                   <li className="app-account__identity">Signed in as {session.member.username}</li>
                   <li>
                     <button className="button button--secondary" type="button" disabled={signingOut} onClick={() => void signOut()}>

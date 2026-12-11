@@ -9,6 +9,7 @@ export type BookPage = components["schemas"]["BookPage"];
 export type HomeSection = components["schemas"]["HomeSection"];
 export type Category = components["schemas"]["Category"];
 export type Publisher = components["schemas"]["Publisher"];
+export type RecommendationList = components["schemas"]["RecommendationList"];
 
 // Catalogue visibility depends on the caller (entitlement-only books), so every catalogue
 // query is cleared with other private queries when the signed-in identity changes.
@@ -23,6 +24,19 @@ export const catalogKeys = {
   categories: () => [...catalogKeys.all, "categories"] as const,
   publishers: () => [...catalogKeys.all, "publishers"] as const,
 };
+
+export const recommendationKeys = {
+  member: (memberId: string) => ["member", memberId, "recommendations"] as const,
+};
+
+export function useMemberRecommendations(memberId: string) {
+  return useQuery({
+    queryKey: recommendationKeys.member(memberId),
+    queryFn: async ({ signal }) =>
+      requireApiData(await api.GET("/api/v1/members/me/recommendations", { signal })),
+    meta: identityScoped,
+  });
+}
 
 export function useCatalogHome() {
   return useQuery({
