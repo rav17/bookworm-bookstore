@@ -50,5 +50,5 @@ None.
 
 ## Follow-ups
 
-- Run `/speckit-bug-test slug=stale-basket-count` to perform the separate bug-test workflow and record verification of the original report.
+- The separate bug-test workflow is complete; see [test.md](./test.md).
 - The original report did not capture how long the count remained stale; this fix verifies the post-confirmation state, not the previously observed delay.
