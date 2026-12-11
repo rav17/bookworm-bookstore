@@ -80,8 +80,8 @@ unchanged public-home content with controlled responses.
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 **Purpose**: Run acceptance regressions, update the roadmap, and retain actual
-verification evidence. Implementation has since been accepted; publication
-remains pending.
+verification evidence. Implementation has since been accepted. The delivery
+PR was merged after acceptance; publication status is recorded below.
 
 - [X] T009 Run focused component tests, typecheck, lint, production build, member-recommendations Playwright, and recommendation integration tests; record exact commands, outcomes, and unrun checks in `specs/012-member-recommendations-ui/quickstart.md`.
 - [X] T010 Complete the acceptance verification table below with actual assertions/results and compare preserved behavior against baseline before marking any criterion verified in `specs/012-member-recommendations-ui/tasks.md`.
@@ -141,4 +141,6 @@ remains pending.
 
 ## Phase 6: Convergence
 
-- [X] T012 Record the user's F-012 implementation acceptance in `spec.md`, `plan.md`, `quickstart.md`, this task file, and `docs/solution-plan.md`; retain publication as pending per plan approval status (partial).
+- [X] T012 Record the user's F-012 implementation acceptance and subsequent publication/merge outcome in `spec.md`, `plan.md`, `quickstart.md`, this task file, and `docs/solution-plan.md`; verify the delivery state against GitHub PR #1.
+
+T012 reconciled on 2026-12-11: [F-012 delivery PR #1](https://github.com/rav17/bookworm-bookstore/pull/1) was merged to `main` by @rav17 as `9530e4f`. No reviewer approval or comments were recorded.

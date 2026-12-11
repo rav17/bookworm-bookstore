@@ -5,8 +5,10 @@
 **Created**: 2026-12-11
 
 **Status**: Specification, plan, and tasks approved. Implementation was
-authorized, verified against the acceptance criteria, and accepted. Publication
-remains pending.
+authorized, verified against the acceptance criteria, and accepted. Published
+in [PR #1](https://github.com/rav17/bookworm-bookstore/pull/1), merged to
+`main` by @rav17 on 2026-12-11 (merge commit `9530e4f`). No reviewer approval
+or comments were recorded.
 
 **Input**: The user selected personalized recommendations (CAT-09) as the next
 storefront increment. This brings [F-008 story 1](../008-personalisation-engagement/spec.md#user-story-1---discover-recommendations-from-order-history-priority-p2)

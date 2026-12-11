@@ -1,7 +1,9 @@
 # F-012: Validation Guide
 
 **Status:** F-012 implementation verification and acceptance recorded.
-Publication remains pending.
+Published in [PR #1](https://github.com/rav17/bookworm-bookstore/pull/1),
+merged to `main` by @rav17 on 2026-12-11 (merge commit `9530e4f`). No reviewer
+approval or comments were recorded.
 
 ## Verification commands and outcomes
 
