@@ -1,7 +1,7 @@
 # F-010 Delivery Verification Report
 
-**Status**: Local evidence prepared; no pull request, reviewer-access change,
-video upload, or deployment was performed.  
+**Delivery status**: See [T013: F-010 pull request](./tasks.md#phase-7-convergence).
+The results below are from the December 10 verification run, not a test of a later branch.
 **Date**: 2026-12-10  
 **Scope**: Coverage reporting, reviewed AI-assisted tests, API operation
 coverage/execution, scoped security review, verified documentation, and a
@@ -127,7 +127,7 @@ was not changed in F-010 and is left for separate assessment.
   listening. The five sampled demo-frame PNGs and crash logs from the
   disclosed memory-limited test attempt were removed.
 
-## Local pull request-body draft (not published)
+## Local pull request-body draft (historical, 2026-12-10)
 
 The following draft preserves the repository template headings, comments,
 checklist items, and order. The repository has no confirmed reviewer names or
@@ -159,7 +159,8 @@ or documentation-only change merely to fill this template. -->
 <!-- One row per in-scope acceptance criterion, including relevant edge cases
 and preserved behavior. Cite an existing criterion ID or story/scenario heading.
 Link the task and test/assertion or manual procedure. Record commands, environment,
-and results below or link durable evidence. For documentation-only work,
+and results below or link durable evidence. A matching test name, generated test,
+or structural check alone does not prove behavior. For documentation-only work,
 describe the actual review performed instead of inventing runtime tests. -->
 
 | Criterion / expected behavior | Task ID or scoped change | Test/assertion or manual procedure | Actual result and evidence |

@@ -73,8 +73,9 @@ commands, outcomes, limitations, and the local demo reference are in the
 Related evidence: [API operation mapping](specs/010-delivery-evidence/contracts/api-operation-coverage.md),
 [endpoint results](specs/010-delivery-evidence/endpoint-results.md),
 [security review](specs/010-delivery-evidence/security-review.md), and
-[validation quickstart](specs/010-delivery-evidence/quickstart.md). The demo
-and PR-body draft remain local; no PR was published or video uploaded.
+[validation quickstart](specs/010-delivery-evidence/quickstart.md). See the
+[F-010 handoff status](specs/010-delivery-evidence/tasks.md#phase-7-convergence)
+for the pull request. The demo remains local.
 
 ## Project documentation
 

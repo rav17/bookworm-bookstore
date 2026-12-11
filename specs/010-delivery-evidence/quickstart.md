@@ -137,6 +137,6 @@ the reason; they are not reported as passed.
 
 README/runbook commands and observed results are recorded in the root
 documentation. A local template-based PR-body draft is included in
-[verification-report.md](./verification-report.md); no PR was created or
-published. Reviewer-access changes, video upload, and deployment remain gated
+[verification-report.md](./verification-report.md). The [T013 delivery record](./tasks.md#phase-7-convergence)
+tracks the actual pull request. Reviewer-access changes, video upload, and deployment remain gated
 on separate explicit approval.

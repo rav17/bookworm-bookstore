@@ -177,9 +177,11 @@ T005 Complete the scoped security review using the resulting evidence.
 
 - `[P]` marks tasks that can proceed in parallel without editing the same files.
 - `[US1]`–`[US3]` map to the stories in `specs/010-delivery-evidence/spec.md`.
-- Do not create/publish a PR, grant reviewer access, upload the demo, deploy, or commit secrets as part of these tasks.
+- T001–T012 prepare local evidence. Only T013 can publish the PR, after separate owner authorization under FR-007. Reviewer access, demo upload, and deployment are outside T013; never commit secrets.
 - If verification discovers a product defect or unexpected database effect, record the evidence and use the separately approved bug/feature workflow rather than silently expanding F-010.
 
 ## Phase 7: Convergence
 
-- [ ] T013 Create and publish the template-compliant F-010 pull request with API documentation and verification links only after separate explicit user authorization per FR-007 (partial)
+- [ ] T013 Publish the F-010 pull request with the [API review guide](./contracts/api-operation-coverage.md) and [verification report](./verification-report.md) after separate owner authorization (FR-007).
+
+Delivery status: prepared for review; not published. The original F-010 evidence is already on `main`. This documentation-only handoff does not include application changes or the separate basket-count repair.
