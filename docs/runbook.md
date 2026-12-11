@@ -216,3 +216,96 @@ bookworm:
 ```
 
 Replace both placeholders with reviewed operational values before deployment; the example is not valid application configuration as written. Validate the resulting configuration at startup. Manual outbound and return-shipment progress and goods decisions require an authenticated `ADMIN` with `shipping:manage`; establish a controlled, audited administrator-provisioning process before enabling these operations.
+
+## 11. F-010 delivery evidence
+
+F-010 adds test-coverage reporting and local delivery evidence; it does not
+change the product API or establish a production deployment. The exact
+commands, measurements, limitations, and linked reports are in the
+[F-010 verification report](../specs/010-delivery-evidence/verification-report.md).
+
+### Verification commands and observed results
+
+From `backend/`:
+
+```powershell
+.\mvnw.cmd -B -ntp clean verify
+```
+
+Final result: **589 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**.
+JaCoCo: 63.25% instructions, 43.85% branches, 66.16% lines, 61.76% methods,
+95.25% classes, and 49.69% complexity. The earlier pre-implementation run
+had one intermittent PostgreSQL connection reset; the final full run passed.
+
+From `frontend/`:
+
+```powershell
+npm run test:coverage
+npm run typecheck
+npm run lint
+npm run build
+npm audit
+```
+
+`test:coverage` passed 85 tests across 15 files: 85.58% statements, 79.89%
+branches, 86.43% functions, and 85.71% lines. Typecheck, lint, and build
+passed; `npm audit` reported 0 vulnerabilities. No coverage threshold is set.
+
+### Local API collection
+
+The Insomnia v5 collection and placeholder-only environment are under
+`api/insomnia/.insomnia/`. Inso CLI 13.5.0 was verified and used from a
+temporary executable location; a permanent install could not be completed
+because the executable was about 348 MB and available disk space was about
+103 MB. To rerun, install Inso locally, then from the repository root:
+
+```powershell
+$runId = [guid]::NewGuid().ToString('N')
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File frontend\e2e\environment.ps1 -Action start -RunId $runId
+if ($LASTEXITCODE -ne 0) { throw 'Isolated environment startup failed.' }
+try {
+    inso --version
+    if ($LASTEXITCODE -ne 0) { throw 'Inso CLI version check failed.' }
+    inso run collection "Book Worm API" --env "Local" --workingDir "api\insomnia\.insomnia\bookworm-api.yaml"
+    if ($LASTEXITCODE -ne 0) { throw "Inso collection failed with exit code $LASTEXITCODE." }
+    # Complete any read-only database-effect checks here, before cleanup.
+}
+finally {
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File frontend\e2e\environment.ps1 -Action stop
+    if ($LASTEXITCODE -ne 0) { throw 'Isolated environment cleanup failed.' }
+}
+```
+
+Point `--workingDir` at `bookworm-api.yaml`; the `.insomnia` directory form
+did not load the collection. All 47 OpenAPI operations are represented. The
+recorded execution was 21 passed, 3 blocked (no authorized
+`ADMIN`/`shipping:manage` identity), and 23 not run (required operation
+fixtures or request sequences were not exercised). Read-only checks confirmed
+registration and address create/delete effects; read groups had no observed
+database mutation. Detailed per-operation results are in
+[endpoint-results.md](../specs/010-delivery-evidence/endpoint-results.md).
+The `Local` environment contains placeholders only; do not put credentials,
+cookies, or tokens in the tracked collection.
+
+For a rerun, perform database-effect queries inside the `try` block while the
+run-owned container is available. After cleanup, verify the state and listener:
+
+```powershell
+Test-Path frontend\e2e\.state\run.json
+Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue
+podman ps -a --filter name=bw-e2e-$runId
+```
+
+### Security and handoff status
+
+`npm audit` passed with no findings. Gitleaks 8.30.1 reported five reviewed
+heuristic false positives in both a password-free working-tree copy and
+outgoing `main` history; no live credential was identified. Maven
+Dependency-Check was **not run** because `NVD_API_KEY` was absent from the
+shell; the prior F-001 scan is not current F-010 evidence. See the
+[scoped security review](../specs/010-delivery-evidence/security-review.md).
+
+The 22-second synthetic shopping demo was reviewed and remains in local
+session storage; its script and video are linked from the verification report.
+The PR-body draft is also local. No PR was created/published, reviewer access
+was not changed, the video was not uploaded, and nothing was deployed.

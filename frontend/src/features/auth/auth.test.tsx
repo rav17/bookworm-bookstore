@@ -1,12 +1,18 @@
 import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
-import { problem } from "../../test/fixtures";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cart, problem } from "../../test/fixtures";
 import { renderApp } from "../../test/renderApp";
 import { server } from "../../test/server";
+import { saveRecoveryOperation } from "../../shared/api/recovery";
 
 beforeEach(() => {
   document.cookie = "XSRF-TOKEN=test-csrf-token; Path=/";
+});
+
+afterEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 describe("customer authentication", () => {
@@ -128,5 +134,85 @@ describe("customer authentication", () => {
     expect(alert).not.toHaveTextContent(/reader\.existing|already registered/i);
     expect(screen.queryByText(/account was created/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/signed in as/i)).not.toBeInTheDocument();
+  });
+
+  it("clears member recovery and private query data after sign-out", async () => {
+    const member = { id: "30000000-0000-4000-8000-000000000001", username: "reader.one" };
+    server.use(
+      http.get("*/api/v1/home", () => HttpResponse.json({ sections: [] })),
+      http.get("*/api/v1/cart", () => HttpResponse.json(cart())),
+    );
+    const { user, queryClient } = renderApp("/register", member);
+    await screen.findByText("Signed in as reader.one");
+    await queryClient.fetchQuery({
+      queryKey: ["private", "orders"],
+      queryFn: async () => ["member order"],
+      meta: { private: true },
+    });
+    saveRecoveryOperation(member.id, {
+      kind: "buy-again",
+      key: "20000000-0000-4000-8000-000000000001",
+      orderId: "40000000-0000-4000-8000-000000000001",
+    });
+
+    let signedIn = true;
+    server.use(
+      http.get("*/api/v1/members/me", () => signedIn
+        ? HttpResponse.json(member)
+        : HttpResponse.json(problem(401, "AUTHENTICATION_REQUIRED", "Authentication Required"), { status: 401 }),
+      ),
+      http.post("*/api/v1/auth/logout", () => {
+        signedIn = false;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeVisible();
+    expect(localStorage.getItem("bookworm.recovery.v1")).toBeNull();
+    expect(queryClient.getQueryCache().find({ queryKey: ["private", "orders"] })).toBeUndefined();
+  });
+
+  it("clears session and private data, then surfaces recovery-removal failure on sign-out", async () => {
+    const member = { id: "30000000-0000-4000-8000-000000000001", username: "reader.one" };
+    server.use(
+      http.get("*/api/v1/home", () => HttpResponse.json({ sections: [] })),
+      http.get("*/api/v1/cart", () => HttpResponse.json(cart())),
+    );
+    const { user, queryClient } = renderApp("/register", member);
+    await screen.findByText("Signed in as reader.one");
+    await queryClient.fetchQuery({
+      queryKey: ["private", "orders"],
+      queryFn: async () => ["member order"],
+      meta: { private: true },
+    });
+    saveRecoveryOperation(member.id, {
+      kind: "buy-again",
+      key: "20000000-0000-4000-8000-000000000001",
+      orderId: "40000000-0000-4000-8000-000000000001",
+    });
+
+    let signedIn = true;
+    server.use(
+      http.get("*/api/v1/members/me", () => signedIn
+        ? HttpResponse.json(member)
+        : HttpResponse.json(problem(401, "AUTHENTICATION_REQUIRED", "Authentication Required"), { status: 401 }),
+      ),
+      http.post("*/api/v1/auth/logout", () => {
+        signedIn = false;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new DOMException("blocked");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(screen.getAllByText("The request could not be completed.")).toHaveLength(2);
+    expect(screen.queryByText("Signed in as reader.one")).not.toBeInTheDocument();
+    expect(queryClient.getQueryData(["session"])).toBeNull();
+    expect(queryClient.getQueryCache().find({ queryKey: ["private", "orders"] })).toBeUndefined();
   });
 });

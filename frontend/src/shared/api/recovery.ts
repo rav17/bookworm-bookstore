@@ -5,9 +5,11 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const reviewTokenPattern = /^[0-9a-f]{64}$/;
 const paymentMethods = ["CREDIT_CARD", "DEBIT_CARD", "UPI", "EXTERNAL_WALLET"] as const;
 const mockOutcomes = ["approved", "declined", "processing", "unknown"] as const;
+const returnReasons = ["DAMAGED", "DEFECTIVE", "INCORRECT"] as const;
 
 export type UUID = string;
 export type PaymentMethod = NonNullable<components["schemas"]["PaymentRequest"]["method"]>;
+export type ReturnRequestReason = components["schemas"]["ReturnRequestInput"]["reason"];
 export type MockOutcome = (typeof mockOutcomes)[number];
 
 export type RecoveryOperation =
@@ -34,6 +36,18 @@ export type RecoveryOperation =
       kind: "buy-again";
       key: UUID;
       orderId: UUID;
+    }
+  | {
+      kind: "cancel-order";
+      key: UUID;
+      orderId: UUID;
+    }
+  | {
+      kind: "request-return";
+      key: UUID;
+      orderId: UUID;
+      reason: ReturnRequestReason;
+      lines: components["schemas"]["ReturnRequestInput"]["lines"];
     };
 
 export type RecoveryStore = {
@@ -218,11 +232,40 @@ function isRecoveryOperation(value: unknown): value is RecoveryOperation {
     );
   }
 
-  return (
-    value.kind === "buy-again" &&
-    hasOnlyKeys(value, ["kind", "key", "orderId"]) &&
-    isUuid(value.orderId)
-  );
+  if (value.kind === "buy-again" || value.kind === "cancel-order") {
+    return hasOnlyKeys(value, ["kind", "key", "orderId"]) && isUuid(value.orderId);
+  }
+
+  if (
+    value.kind !== "request-return" ||
+    !hasOnlyKeys(value, ["kind", "key", "orderId", "reason", "lines"]) ||
+    !isUuid(value.orderId) ||
+    typeof value.reason !== "string" ||
+    !returnReasons.some((reason) => reason === value.reason) ||
+    !Array.isArray(value.lines) ||
+    value.lines.length < 1 ||
+    value.lines.length > 100
+  ) {
+    return false;
+  }
+
+  const seenFormatIds = new Set<string>();
+  return value.lines.every((line) => {
+    if (
+      !isRecord(line) ||
+      !hasOnlyKeys(line, ["bookFormatId", "quantity"]) ||
+      !isUuid(line.bookFormatId) ||
+      typeof line.quantity !== "number" ||
+      !Number.isInteger(line.quantity) ||
+      line.quantity < 1 ||
+      line.quantity > 2147483647 ||
+      seenFormatIds.has(line.bookFormatId)
+    ) {
+      return false;
+    }
+    seenFormatIds.add(line.bookFormatId);
+    return true;
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

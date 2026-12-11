@@ -4,8 +4,10 @@ import { requireApiData } from "../../shared/api/errors";
 import type { UUID } from "../../shared/api/recovery";
 
 export const orderKeys = {
-  history: (memberId: UUID, page: number, size: number) => ["member", memberId, "orders", { page, size }] as const,
-  detail: (memberId: UUID, orderId: UUID) => ["member", memberId, "orders", orderId] as const,
+  all: (memberId: UUID) => ["member", memberId, "orders"] as const,
+  history: (memberId: UUID, page: number, size: number) =>
+    [...orderKeys.all(memberId), { page, size }] as const,
+  detail: (memberId: UUID, orderId: UUID) => [...orderKeys.all(memberId), orderId] as const,
 };
 
 export function useMemberOrders(memberId: UUID, page: number, size: number) {

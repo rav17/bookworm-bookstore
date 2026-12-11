@@ -159,8 +159,8 @@ describe("order history and detail", () => {
     expect(screen.getByText("12 Paper Lane")).toBeVisible();
     expect(screen.getByText("The Lantern Archive")).toBeVisible();
     expect(screen.getByRole("region", { name: "Order status history" })).toBeVisible();
-    expect(screen.getAllByText("PENDING_PAYMENT").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("CONFIRMED").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Payment pending").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Confirmed").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Resume payment" })).not.toBeInTheDocument();
   });
 
@@ -197,7 +197,7 @@ describe("order history and detail", () => {
 
     await waitFor(() => expect(reads).toBeGreaterThanOrEqual(2));
     expect(router.state.location.pathname).toBe(`/orders/${orderId}`);
-    expect(screen.getByRole("status")).toHaveTextContent("CONFIRMED");
+    expect(screen.getByText("Current status:")).toHaveTextContent("Confirmed");
     expect(paymentSubmissions).toBe(0);
   });
 
@@ -229,7 +229,7 @@ describe("order history and detail", () => {
 
     renderApp(`/orders/${orderId}`, member);
 
-    expect((await screen.findAllByText("EXPIRED")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Payment window expired")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Resume payment" })).not.toBeInTheDocument();
   });
 });

@@ -153,6 +153,8 @@ try {
     $env:SERVER_PORT = '8080'
     # The disposable run is served over loopback HTTP, so the session cookie cannot require HTTPS.
     $env:BOOKWORM_SESSION_COOKIE_SECURE = 'false'
+    # Return requests fail closed without operator-approved instructions; this value exists only in the run-owned backend.
+    $env:BOOKWORM_SHIPPING_RETURNINSTRUCTIONS = 'E2E run-owned return desk: pack the item securely and await collection.'
     $java = (Get-Command java -ErrorAction Stop).Source
     $backend = Start-Process -FilePath $java `
         -ArgumentList @('-jar', ('"{0}"' -f $jars[0].FullName)) `
@@ -255,6 +257,33 @@ VALUES ('4e2e0000-0000-4000-8000-000000000005', '30000000-0000-0000-0000-0000000
         --command "SELECT count(*) FROM book_format WHERE id = '4e2e0000-0000-4000-8000-000000000006' AND book_id = '4e2e0000-0000-4000-8000-000000000005' AND format_code = 'PAPERBACK'"
     if ($LASTEXITCODE -ne 0 -or "$lowStockCount".Trim() -ne '1') {
         throw 'The low-stock merge format was not found in the isolated database after insertion.'
+    }
+
+    # Lifecycle setup places several orders and Playwright reruns beforeAll after a worker restart,
+    # so it must not consume shared catalogue stock. IDs must match `lifecycleBook` in e2e/fixtures.ts.
+    $lifecycleFixtureSql = @'
+INSERT INTO book (id, title, description, language_code, publisher_id, access_policy)
+VALUES ('4e2e0000-0000-4000-8000-000000000007', 'E2E Lifecycle Edition',
+        'A public title with digital and physical formats used to verify customer order lifecycle journeys.', 'en',
+        '20000000-0000-0000-0000-000000000001', 'PUBLIC');
+INSERT INTO book_stock (book_id, available_quantity)
+VALUES ('4e2e0000-0000-4000-8000-000000000007', 500);
+INSERT INTO book_format (id, book_id, format_code, price_amount, currency_code, delivery_class)
+VALUES ('4e2e0000-0000-4000-8000-000000000008', '4e2e0000-0000-4000-8000-000000000007', 'EBOOK', 149.00, 'INR', 'DIGITAL'),
+       ('4e2e0000-0000-4000-8000-000000000009', '4e2e0000-0000-4000-8000-000000000007', 'PAPERBACK', 299.00, 'INR', 'PHYSICAL');
+INSERT INTO book_author (book_id, author_id, display_order)
+VALUES ('4e2e0000-0000-4000-8000-000000000007', '30000000-0000-0000-0000-000000000001', 0);
+'@
+    $lifecycleFixtureSql | & $podman.Source exec --interactive $containerName `
+        psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username $databaseUser --dbname $databaseName | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not add the order-lifecycle fixture to the isolated database.'
+    }
+    $lifecycleCount = & $podman.Source exec $containerName psql --no-psqlrc --tuples-only --no-align `
+        --username $databaseUser --dbname $databaseName `
+        --command "SELECT count(*) FROM book_format WHERE book_id = '4e2e0000-0000-4000-8000-000000000007' AND delivery_class IN ('DIGITAL', 'PHYSICAL')"
+    if ($LASTEXITCODE -ne 0 -or "$lifecycleCount".Trim() -ne '2') {
+        throw 'The order-lifecycle formats were not found in the isolated database after insertion.'
     }
 
     [ordered]@{

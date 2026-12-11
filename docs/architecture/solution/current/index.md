@@ -40,11 +40,27 @@ viewpoint on 2026-12-09 and accepted the update on 2026-12-09.
 The user approved the F-009 architecture-on-a-page update and accepted the
 view and regenerated PNG preview on 2026-12-09; all other views retain their
 recorded acceptance.
+On 2026-12-11, the user selected **"Approve Stage 1 diagram reconciliation"**
+for the converged customer order lifecycle UI follow-up. Only System Context,
+Architecture Overview, and their related index entries were authorized.
+The two revised views now include this implemented F-009 follow-up and were
+**accepted by the user on 2026-12-11 with the noted limitations**; their
+earlier acceptance remains historical.
+Use Cases is unchanged. The Logical Components view was revised for the
+customer lifecycle UI and accepted by the user on 2026-12-11. The Security
+viewpoint was reconciled for the customer lifecycle UI under separate Stage 3
+approval and accepted by the user on 2026-12-11 with the limitations below.
+On 2026-12-11, the user separately approved a Stage 3 Architecture-on-a-page
+reconciliation for the implemented customer lifecycle UI follow-up, including
+the diagram, checked-in PNG, README architecture summary, and related index
+records. The revised view includes that follow-up and was accepted by the user
+on 2026-12-11. This approval did not authorize other views, Stage 2 sequences,
+deployment/location changes, application code, or publication.
 Earlier acceptance details are recorded in the registry below. The
 member sign-in/profile and catalogue-search sequences and deployment/location
 views remain unchanged. The accepted local-development Location view documents
-a workflow, not production placement. Interactive-edit verification remains
-unperformed.
+a workflow, not production placement. Earlier interactive-edit checks were
+unverified; the latest bounded results are recorded below.
 
 Only source-backed capabilities are included: public database-backed health,
 local API documentation, shared request/security/error handling, public
@@ -63,8 +79,12 @@ behavior remain authoritative. F-006 is mock-only: tokens are transient; no
 live payment processor or raw card data is used. F-007 uses trusted manual
 shipping and return operations, with no carrier integration. F-008 adds no
 grant issuance, review moderation, or external recommendation provider.
-F-009 cancellation/return and detailed shipment/refund screens, plus F-008
-recommendation, review, wishlist, and writer-follow screens, remain deferred.
+The implemented F-009 customer lifecycle follow-up adds owner-only
+cancellation confirmation, physical-return review, separate order/shipment/
+refund progress, and explicit read-only refresh through the existing F-007
+APIs. Eligibility, cumulative return quantities, and financial outcomes stay
+server-owned; customer screens add no trusted operational controls.
+F-008 recommendation, review, wishlist, and writer-follow screens remain deferred.
 Production hosting and deployment topology remain unresolved.
 The focused F-004 PostgreSQL selector passed 103 tests, and the full F-004
 backend `clean verify` passed 439 tests (0 failures, errors, or skips) on
@@ -86,20 +106,27 @@ T051 passed 1/1 and the auth/cart journeys passed 4/4. Typecheck,
 changed-test ESLint, PowerShell fixture parsing, and `git diff --check` passed;
 see [F-009 verification evidence](../../../../specs/009-frontend-shopping/quickstart.md)
 and [tasks](../../../../specs/009-frontend-shopping/tasks.md).
+The customer lifecycle follow-up is implemented and converged in
+[its specification](../../../../specs/011-customer-order-lifecycle-ui/spec.md)
+and [verification table](../../../../specs/011-customer-order-lifecycle-ui/tasks.md#acceptance-verification-table).
+Its final recorded regression passed 149 unit tests and 37 browser tests,
+including nine lifecycle journeys; typecheck, lint, and build passed.
+These are retained implementation results, not application tests rerun for
+this diagram-only stage.
 The diagrams reflect implementation, contract, and automated-test evidence;
 they do not imply that a manual browser journey or deployment was performed.
-No live payment processor, carrier integration, F-009 cancellation/return UI,
-F-008 engagement UI, production hosting topology, external identity provider,
+No live payment processor, carrier integration, F-008 engagement UI,
+production hosting topology, external identity provider,
 email service, or self-service admin-provisioning procedure is implied.
 
 ## View registry
 
 | View | Stage | Artifact | Acceptance status | Incorporated scope |
 |---|---|---|---|---|
-| System context | 1 | [system-context.drawio](./system-context.drawio) | F-001–F-003 accepted on 2026-12-04; F-004 accepted on 2026-12-05; F-005 accepted on 2026-12-05; F-006/F-007 accepted on 2026-12-06; F-008 accepted on 2026-12-07; F-009 US1-US5 accepted on 2026-12-09 | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 |
+| System context | 1 | [system-context.drawio](./system-context.drawio) | F-001–F-003 accepted on 2026-12-04; F-004 accepted on 2026-12-05; F-005 accepted on 2026-12-05; F-006/F-007 accepted on 2026-12-06; F-008 accepted on 2026-12-07; F-009 US1-US5 accepted on 2026-12-09; customer lifecycle revision **accepted with noted limitations on 2026-12-11** | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 and customer lifecycle UI |
 | Use cases | 1 | [use-cases.drawio](./use-cases.drawio) | F-001–F-003 accepted on 2026-12-04; F-004 accepted on 2026-12-05; F-005 accepted on 2026-12-05; F-006/F-007 accepted on 2026-12-06; F-008 accepted on 2026-12-07 | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 |
-| Architecture overview | 1 | [architecture-overview.drawio](./architecture-overview.drawio) | F-001–F-003 accepted on 2026-12-04; F-004 accepted on 2026-12-05; F-005 accepted on 2026-12-05; F-006/F-007 accepted on 2026-12-06; F-008 accepted on 2026-12-07; F-009 US1-US5 accepted on 2026-12-09 | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 |
-| Logical components | 2 | [logical-components.drawio](./logical-components.drawio) | F-001–F-003 accepted by user on 2026-12-04; F-004 accepted on 2026-12-05; F-005 accepted by user on 2026-12-05; F-006/F-007 accepted on 2026-12-06; F-008 accepted by user on 2026-12-07; F-009 US1-US5 accepted on 2026-12-09 | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 |
+| Architecture overview | 1 | [architecture-overview.drawio](./architecture-overview.drawio) | F-001–F-003 accepted on 2026-12-04; F-004 accepted on 2026-12-05; F-005 accepted on 2026-12-05; F-006/F-007 accepted on 2026-12-06; F-008 accepted on 2026-12-07; F-009 US1-US5 accepted on 2026-12-09; customer lifecycle revision **accepted with noted limitations on 2026-12-11** | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 and customer lifecycle UI |
+| Logical components | 2 | [logical-components.drawio](./logical-components.drawio) | F-001–F-003 accepted by user on 2026-12-04; F-004 accepted on 2026-12-05; F-005 accepted by user on 2026-12-05; F-006/F-007 accepted on 2026-12-06; F-008 accepted by user on 2026-12-07; F-009 US1-US5 accepted on 2026-12-09; customer lifecycle UI revision accepted by the user on 2026-12-11 | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 + customer lifecycle UI |
 | Member sign-in and profile sequence | 2 | [member-signin-profile-sequence.drawio](./member-signin-profile-sequence.drawio) | F-002 accepted by user on 2026-12-03; F-004 update accepted by user on 2026-12-05 | F-002 + F-004 |
 | Catalogue search sequence | 2 | [catalogue-search-sequence.drawio](./catalogue-search-sequence.drawio) | Accepted by user on 2026-12-04 | F-003 anonymous book search: matching page, empty results, and invalid price range |
 | Member recommendations sequence | 2 | [recommendations.drawio](../../features/008-personalisation-engagement/recommendations.drawio) | F-008 accepted by user on 2026-12-07 | F-008 US1: member-scoped order-history recommendations and curated fallback |
@@ -111,8 +138,8 @@ email service, or self-service admin-provisioning procedure is implied.
 | Payment confirmation and reconciliation sequence | 2 | [payment-confirmation-reconciliation.drawio](../../features/006-payments/payment-confirmation-reconciliation.drawio) | Accepted by user on 2026-12-06 | F-006 member payment, order confirmation, and scheduled reconciliation of uncertain outcomes |
 | Cancellation and refund sequence | 2 | [cancellation-refund.drawio](../../features/007-cancel-return-shipping/cancellation-refund.drawio) | Accepted by user on 2026-12-06 | F-007 eligible cancellation and later asynchronous cash-refund processing |
 | Return acceptance and refund sequence | 2 | [return-acceptance-refund.drawio](../../features/007-cancel-return-shipping/return-acceptance-refund.drawio) | Accepted by user on 2026-12-06 | F-007 member return request, trusted manual progress/decision, and asynchronous refund |
-| Security viewpoint | 3 | [security-viewpoint.drawio](./security-viewpoint.drawio) | F-001–F-003 accepted by user on 2026-12-04; F-004 update accepted on 2026-12-05; F-005 update accepted on 2026-12-05; F-006/F-007 update accepted on 2026-12-06; F-008 update accepted on 2026-12-07; F-009 US1-US5 update accepted by user on 2026-12-09 | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 |
-| Architecture-on-a-page | 3 | [architecture-on-a-page.drawio](./architecture-on-a-page.drawio) ([PNG preview](./architecture-on-a-page.png)) | F-001–F-003 accepted by user on 2026-12-04; F-004 update accepted by user on 2026-12-05; F-005 update accepted by user on 2026-12-05; F-006/F-007 update accepted by user on 2026-12-06; F-008 update accepted by user on 2026-12-08; F-009 US1-US5 update accepted by user on 2026-12-09 | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 |
+| Security viewpoint | 3 | [security-viewpoint.drawio](./security-viewpoint.drawio) | F-001–F-003 accepted by user on 2026-12-04; F-004 update accepted on 2026-12-05; F-005 update accepted on 2026-12-05; F-006/F-007 update accepted on 2026-12-06; F-008 update accepted on 2026-12-07; F-009 US1-US5 update accepted by user on 2026-12-09; customer lifecycle UI revision accepted by user with noted limitations (2026-12-11) | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 + customer lifecycle UI |
+| Architecture-on-a-page | 3 | [architecture-on-a-page.drawio](./architecture-on-a-page.drawio) ([PNG preview](./architecture-on-a-page.png)) | F-001–F-003 accepted by user on 2026-12-04; F-004 update accepted by user on 2026-12-05; F-005 update accepted by user on 2026-12-05; F-006/F-007 update accepted by user on 2026-12-06; F-008 update accepted by user on 2026-12-08; F-009 US1-US5 update accepted by user on 2026-12-09; customer lifecycle UI follow-up update accepted by user on 2026-12-11 | F-001 + F-002 + F-003 + F-004 + F-005 + F-006 + F-007 + F-008 + F-009 US1-US5 + customer lifecycle UI follow-up |
 | Deployment units | 3 | [deployment-units.drawio](./deployment-units.drawio) | Accepted by user on 2026-12-03 | F-001 + F-002 |
 | Local development location | 3 | [local-development-location.drawio](./local-development-location.drawio) | Accepted by user on 2026-12-03 | Documented local workflow only; database is a configurable endpoint with unresolved physical placement |
 
@@ -127,6 +154,8 @@ decisions. No self-service admin provisioning is shown.
 
 | Feature / requirements | Views and cell IDs | Implementation evidence |
 |---|---|---|
+| F-009 customer lifecycle UI follow-up (specs/011), Stage 3 Architecture-on-a-page reconciliation | Architecture-on-a-page changed: `title`, `storefront`, and `scope-note`; existing `visitor-storefront` and `api-request` relationships retained. Backend API/security, domain, persistence, and deployment boundaries are unchanged; no new component or integration is implied. | [Specification](../../../../specs/011-customer-order-lifecycle-ui/spec.md), [approved plan](../../../../specs/011-customer-order-lifecycle-ui/plan.md), [tasks and convergence evidence](../../../../specs/011-customer-order-lifecycle-ui/tasks.md), [OrderLifecyclePanel.tsx](../../../../frontend/src/features/orders/OrderLifecyclePanel.tsx), [orderLifecycleApi.ts](../../../../frontend/src/features/orders/orderLifecycleApi.ts), [OrderCancellationService.java](../../../../backend/src/main/java/com/bookworm/order/service/OrderCancellationService.java), [OrderReturnService.java](../../../../backend/src/main/java/com/bookworm/order/service/OrderReturnService.java) |
+| F-009 customer lifecycle UI follow-up (specs/011), FR-001-FR-012 and SC-001-SC-006: owner-only cancellation, physical returns, separate shipment/refund progress, recovery, and server authority | Context changed: `title`, `visitor`, `storefront`, `visitor-storefront`, `scope-note`; existing `storefront-backend` API relationship retained. Overview changed: `title`, `storefront`, `module-note`; existing `storefront-security` API/security relationship retained. Logical Components changed: `title`, `storefront-boundary`, `frontend-features`, `frontend-state`, `frontend-api`, `scope-note`; existing `frontend-features-state`, `frontend-features-api`, `client-security`, and `security-order` relationships retained. Security viewpoint changed: `title`, `browser-state`, `scope-note`; existing `order-access`, `api-exchange`, `recovery-lifecycle`, and `filter-orders` retained. No backend security filter, API, database, or trust-boundary change. Unchanged Use Cases goals `uc-orders`, `uc-cancel-order`, `uc-request-return` already cover these customer actions. Other Stage 2 sequences remain separately gated. | [Specification](../../../../specs/011-customer-order-lifecycle-ui/spec.md), [approved plan](../../../../specs/011-customer-order-lifecycle-ui/plan.md), [tasks and convergence evidence](../../../../specs/011-customer-order-lifecycle-ui/tasks.md), [OrderDetailPage.tsx](../../../../frontend/src/features/orders/OrderDetailPage.tsx), [OrderLifecyclePanel.tsx](../../../../frontend/src/features/orders/OrderLifecyclePanel.tsx), [orderLifecycleApi.ts](../../../../frontend/src/features/orders/orderLifecycleApi.ts), [recovery.ts](../../../../frontend/src/shared/api/recovery.ts), [lifecycle browser assertions](../../../../frontend/e2e/order-lifecycle.spec.ts), [SecurityConfig.java](../../../../backend/src/main/java/com/bookworm/platform/security/SecurityConfig.java), [OrderCancellationService.java](../../../../backend/src/main/java/com/bookworm/order/service/OrderCancellationService.java), [OrderReturnService.java](../../../../backend/src/main/java/com/bookworm/order/service/OrderReturnService.java), [providers.tsx](../../../../frontend/src/app/providers.tsx), [existing F-007 contract and rules](../../../../specs/007-cancel-return-shipping/plan.md) |
 | F-006 implemented-scope summary | Architecture-on-a-page: `security-controls`, `api-surface`, `payment-domain`, `order-domain`, `data-boundary`, `persistence`, `api-payment`, `api-order`, `order-persistence`, `scope-note`. | [F-006 specification](../../../../specs/006-payments/spec.md), [PaymentController.java](../../../../backend/src/main/java/com/bookworm/payment/web/PaymentController.java), [PaymentApplicationService.java](../../../../backend/src/main/java/com/bookworm/payment/service/PaymentApplicationService.java), [MockPaymentGateway.java](../../../../backend/src/main/java/com/bookworm/payment/adapter/mock/MockPaymentGateway.java), [PaymentOrderRefundJob.java](../../../../backend/src/main/java/com/bookworm/payment/job/PaymentOrderRefundJob.java), [PaymentOrderRefundApplicationService.java](../../../../backend/src/main/java/com/bookworm/payment/service/PaymentOrderRefundApplicationService.java), [V7__payments.sql](../../../../backend/src/main/resources/db/migration/V7__payments.sql), [F-006 verification](../../../../specs/006-payments/quickstart.md) |
 | F-007 implemented-scope summary | Architecture-on-a-page: `security-controls`, `api-surface`, `shipping-domain`, `order-domain`, `data-boundary`, `persistence`, `api-order`, `order-persistence`, `scope-note`. | [F-007 specification](../../../../specs/007-cancel-return-shipping/spec.md), [OrderCancellationController.java](../../../../backend/src/main/java/com/bookworm/order/web/OrderCancellationController.java), [OrderReturnController.java](../../../../backend/src/main/java/com/bookworm/order/web/OrderReturnController.java), [ShipmentOperationsController.java](../../../../backend/src/main/java/com/bookworm/order/web/ShipmentOperationsController.java), [ReturnOperationsController.java](../../../../backend/src/main/java/com/bookworm/order/web/ReturnOperationsController.java), [ShippingFulfillmentService.java](../../../../backend/src/main/java/com/bookworm/shipping/service/ShippingFulfillmentService.java), [V8__cancel_return_shipping.sql](../../../../backend/src/main/resources/db/migration/V8__cancel_return_shipping.sql), [V9__return_decision_idempotency.sql](../../../../backend/src/main/resources/db/migration/V9__return_decision_idempotency.sql), [F-007 verification](../../../../specs/007-cancel-return-shipping/tasks.md) |
 | F-008 implemented-scope summary | Architecture-on-a-page: `title`, `security-controls`, `api-surface`, `catalogue-domain`, `engagement-domain`, `data-boundary`, `persistence`, `api-engagement`, `engagement-persistence`, `scope-note`. | [F-008 specification](../../../../specs/008-personalisation-engagement/spec.md), [SecurityConfig.java](../../../../backend/src/main/java/com/bookworm/platform/security/SecurityConfig.java), [RecommendationController.java](../../../../backend/src/main/java/com/bookworm/engagement/web/RecommendationController.java), [BookReviewController.java](../../../../backend/src/main/java/com/bookworm/engagement/web/BookReviewController.java), [WishlistController.java](../../../../backend/src/main/java/com/bookworm/engagement/web/WishlistController.java), [WriterFollowController.java](../../../../backend/src/main/java/com/bookworm/engagement/web/WriterFollowController.java), [BookAccessService.java](../../../../backend/src/main/java/com/bookworm/catalog/access/BookAccessService.java), [V10__personalisation_engagement.sql](../../../../backend/src/main/resources/db/migration/V10__personalisation_engagement.sql), [F-008 tasks and verification](../../../../specs/008-personalisation-engagement/tasks.md) |
@@ -216,6 +245,12 @@ Dashed schema-control arrows apply at startup, not on each request.
 | 2026-12-09 | Added only the feature-specific Stage 2 F-009 US5 Buy Again recovery sequence and its shared-index mapping. It shows member-scoped saved intent, owner-confirmed source order checks, current-term offer/stock reads, atomic all-or-nothing cart merge, safe unavailable-line feedback, and same-key recovery after an interrupted response; no order/payment is created and no address/benefits are copied. | User approved this named F-009 US5 sequence and its shared-index records only. Other sequences, Stage 3, deployment/location, README/PNG, application changes, and tests were excluded. | XML/reference/geometry, mapped-cell, no-image, render and index-link checks are recorded in Validation and limitations below. Interactive editing remains unverified; no application tests or build were run for this diagram-only change. The user accepted the sequence on 2026-12-09. |
 | 2026-12-09 | Updated only the shared Stage 3 Security viewpoint for implemented F-009 US1-US5. Added a browser trust boundary, credentialed session/CSRF exchange, session/private-cache lifecycle, minimal member-scoped recovery storage, owner-enforced Buy Again, and persisted idempotency records. | User approved this F-009 US1-US5 Security viewpoint update and its related index records only. Architecture-on-a-page, deployment/location, README/PNG, application code, and tests were excluded. | XML structure, unique IDs, parent/source/target references, geometry, nested/page bounds and no-image checks passed: 30 cells (18 vertices, 10 edges). The view rendered locally and was visually reviewed; browser storage, session cleanup, API controls and existing backend boundaries are visible. All 12 mapped cells and 372 index links resolve; `git diff --check` passed. Interactive editing remains unverified. No application tests or build were rerun. The user accepted the update on 2026-12-09. |
 | 2026-12-09 | Updated the shared Stage 3 architecture-on-a-page for F-009 US1-US5. Added the separate React/TypeScript/Vite browser storefront outside the existing single Spring Boot backend, linked visitor interactions to the storefront and its HTTP/JSON API path, and summarized browser-session/CSRF/CORS controls. Updated the scope note to preserve mock-payment, deferred-screen, and unresolved-production-topology limits. Regenerated the PNG preview and refreshed the README status and architecture summary. | User approved the F-009 architecture-on-a-page and its directly linked PNG, README, and shared-index update. | XML and structural checks passed: 35 cells (18 vertices, 15 edges), including unique IDs, references, geometry, bounds, no-image checks, and all 10 mapped cells. All 381 index links and 16 README links resolve. The view rendered with Draw.io 29.7.8 and was visually reviewed; the checked-in PNG is byte-identical to the reviewed render. `git diff --check` passed. Interactive editing remains unverified. No application tests or build were run for this documentation-only update. The user accepted the revised view on 2026-12-09. |
+| 2026-12-11 | Reconciled only System Context and Architecture Overview with the converged F-009 customer lifecycle UI follow-up in [specs/011](../../../../specs/011-customer-order-lifecycle-ui/tasks.md). Added cancellation, physical returns, separate shipment/refund progress, explicit refresh, existing F-007 API reuse, and server-authoritative eligibility/financial outcomes. Removed the obsolete lifecycle-UI deferral; preserved backend boundaries, cell IDs, connections, mock payments, manual trusted operations, deferred engagement UI, and unresolved production placement. | User selected **"Approve Stage 1 diagram reconciliation"**, authorizing these two views and related index records only. Use Cases, Stage 2/3, new sequences, deployment/location, README/checked-in PNGs, application code, and publication were excluded. | **Both revised views await acceptance.** Structural and local-render checks passed; changed labels were visually reviewed. Inherited layout issues and the different interactive-check results for each view are recorded below. No application tests or build were rerun for this diagram-only stage. |
+| 2026-12-11 | Recorded acceptance after presenting the two revised Stage 1 artifacts, local PNG previews, structural/link/render results, saved System Context edit/movement evidence, and the inherited layout and Overview interactive-check limitations. | User selected **"Accept these two Stage 1 views with the noted limitations"**. This authorizes recording acceptance only; no later-stage work or layout expansion was approved. | System Context and Architecture Overview are accepted for the customer lifecycle UI follow-up with the stated limitations. All other views retain their previously recorded scope and acceptance. |
+| 2026-12-11 | Reconciled only the shared Stage 2 Logical Components view for the implemented customer lifecycle UI. Updated the storefront feature, state, and API responsibilities plus scope note; preserved existing F-009 storefront edits, stable cell IDs, and all existing frontend/security/order relationships. | User approved only the Logical Components diagram and directly related index records after reviewing the bounded authoring scope. No other sequence, Security viewpoint, deployment/location, README/PNG, application, or publication changes were authorized. | The revised view was accepted by the user on 2026-12-11. Structural, index-link, render, and visual-review results and inherited limitations are recorded below. No application tests or build were rerun for this diagram-only stage. |
+| 2026-12-11 | Updated only the shared Stage 3 Security viewpoint for the implemented customer lifecycle UI. Extended browser recovery metadata and scope notes; preserved the existing browser/backend trust boundary, security controls, stable IDs, and relationships. | User approved only the Security viewpoint and directly related index records. Architecture-on-a-page, sequences, deployment/location, README/PNG, application code, and publication were excluded. | The user accepted the revised view on 2026-12-11 with the recorded limitations. Structural, link, render, and visual-review results and editor limitations are recorded below. No application tests or build were rerun for this diagram-only stage. |
+| 2026-12-11 | Updated only the shared Stage 3 Architecture-on-a-page for the converged F-009 customer lifecycle UI follow-up. Expanded the storefront and scope notes with owner-only cancellation/physical-return requests, separate shipment/refund progress, reuse of existing F-007 APIs, and server-authoritative eligibility/financial outcomes; preserved backend/API/security/domain/persistence and production-topology boundaries. Regenerated the checked-in PNG and refreshed the README architecture summary. | User approved **"Approve the bounded Architecture-on-a-page update"**, authorizing these four assets and no other diagram or code changes. | Structural, link, diff, and render/visual-review results are recorded below; the user accepted the AOP on 2026-12-11. Direct editing in the desktop editor remains unverified. No application tests or build were run. |
+| 2026-12-11 | Recorded acceptance of the customer lifecycle UI follow-up Architecture-on-a-page update. | User accepted the reviewed AOP update. This authorizes recording acceptance only; it does not authorize further diagram changes or publication. | The AOP is accepted with the limitations recorded below. Direct editing and saving in the desktop editor were not tested. |
 
 For each future converged feature or verified repair, assess the effect on
 these shared views first. A read-only assessment never changes this index.
@@ -241,6 +276,72 @@ record](../proposed/aws-deployment/index.md).
 
 ## Validation and limitations
 
+- The customer lifecycle Stage 1 reconciliation (2026-12-11) passed XML
+  parsing, unique-ID, parent/source/target-reference, required-geometry,
+  nested/page-bound, and no-external/embedded-image checks: System Context
+  has 16 cells (9 vertices, 5 edges), and Architecture Overview has 55 cells
+  (23 vertices, 30 edges). Their 2 and 41 routed waypoints respectively are
+  inside the page bounds. All 13 mapped IDs resolve: 8 changed cells,
+  2 preserved API edges, and 3 unchanged Use Cases goals. All 392 local
+  file links in this index resolve; the lifecycle verification-table anchor
+  matches its heading. Scoped `git diff --check` passed.
+  Both diagrams exported to session-only PNG previews with the installed
+  Draw.io CLI (`--export --format png --scale 1.5`); the exporter processes
+  exited 0 and both PNG signatures were valid. The initial direct GUI
+  invocation returned before its PNG existed; rerunning with
+  `Start-Process -Wait -PassThru` completed both exports.
+  Visual review confirms the changed storefront/scope labels are legible,
+  with no new connector collisions. This is not a clean whole-view layout
+  pass: untouched backend cells retain existing issues. The overview's
+  Orders card obscures Startup schema control, its adapter/database labels
+  extend beyond their shapes, and some shared connectors cross labels.
+  The context database label also extends below its cylinder. These
+  inherited layout issues were not expanded into this lifecycle-only edit.
+  Interactive checks were separate: a disposable System Context copy opened
+  in the desktop editor, its scope-note prefix was changed from
+  `Implemented:` to `Edit check:`, and the shape moved from x=230 to x=231.
+  Saving and inspecting that copy confirmed both edits persisted; the
+  canonical source retained its original prefix and x=230 position.
+  The Overview copy opened, but its note was outside the visible canvas and
+  the attempted background scroll did not bring it into view; no edit was
+  verified, and its copy stayed byte-identical to the source. A context
+  post-save accessibility capture timed out; the successful save was
+  confirmed from the disposable file rather than inferred from that timeout.
+  The desktop editor was closed, and both disposable copies and the generated
+  hidden backup were removed. **Overview interactive editability remains
+  unverified.** No application tests or build were rerun, no checked-in PNG
+  was regenerated, and no other view was changed for this stage.
+
+- The customer lifecycle Stage 2 Logical Components reconciliation
+  (2026-12-11) passed XML parsing, unique-ID, parent/source/target-reference,
+  required-geometry, nested/page-bound, routed-waypoint, no-image, and
+  mapped-cell checks: 73 cells (31 vertices, 40 edges). All 32 routed
+  waypoints are within the 2280x1450 page; all 10 mapped diagram IDs resolve.
+  All 393 local file links in this index resolve, and the lifecycle
+  verification-table anchor matches its heading. Scoped `git diff --check`
+  passed. The diagram rendered to a session-only PNG with the local Draw.io
+  CLI; it exited 0 and produced a valid PNG (1,407,923 bytes), despite
+  Chromium GPU/cache access errors in the CLI log. Visual review confirms the
+  new storefront, state, API, and scope labels are legible; existing backend
+  connector density remains. The disposable desktop-editor copy displayed
+  only a narrow strip of the canvas, so no edit/save check was verified and
+  interactive editability remains unverified. No application tests or build
+  were rerun, and no checked-in PNG was regenerated.
+
+- The customer lifecycle Stage 3 Architecture-on-a-page reconciliation
+  (2026-12-11) passed XML parsing, unique-ID, parent/source/target-reference,
+  required-geometry, nested/page-bound, waypoint, no-image, and mapped-cell
+  checks: 35 cells (18 vertices, 15 edges). The changed cells `title`,
+  `storefront`, and `scope-note` resolve. Draw.io 29.7.8 rendered a preview
+  at 1778x973 (611,013 bytes); the checked-in PNG is byte-identical to the
+  visually reviewed render. The lifecycle storefront text and scope note are
+  legible without clipping or new overlaps; existing backend connector density
+  is unchanged. All 404 local index links and 25 README links resolve, and
+  scoped `git diff --check` passed. A disposable Draw.io desktop copy displayed
+  the diagram after its view was reset; direct editing and saving in the editor
+  remain unverified. The user accepted the AOP on 2026-12-11. No application
+  tests or build were run for this documentation-only update.
+
 - The F-009 architecture-on-a-page update passed XML parsing, unique-ID,
   parent/source/target-reference, geometry, nested/page-bound, no-image,
   mapped-cell, README-link, and index-link checks: 35 cells (18 vertices,
@@ -262,6 +363,23 @@ record](../proposed/aws-deployment/index.md).
   Existing backend connector density remains. Interactive editing is
   unverified; no application tests or build were rerun. The user accepted the
   view on 2026-12-09.
+
+- The customer lifecycle Stage 3 Security viewpoint reconciliation
+  (2026-12-11) passed XML structure, unique-ID, parent/source/target-reference,
+  geometry, page-bound, mapped-cell, and no-image checks: 30 cells (18
+  vertices, 10 edges), with all 5 waypoints within the 1850x1030 page. All
+  7 changed/preserved traceability IDs resolve. All 397 local file links in
+  this index resolve, the lifecycle verification-table anchor matches its
+  heading, and scoped `git diff --check` passed. The diagram rendered to a
+  session-only PNG with the local Draw.io CLI (1,206,861 bytes); Chromium
+  GPU/cache access errors appeared in the CLI log despite the valid render.
+  Visual review found the title and updated browser-state/scope labels legible.
+  The disposable editor copy opened, but its canvas showed only a narrow strip
+  and blank area; no edit/save check was verified, so interactive editability
+  remains unverified. The canonical source and disposable copy were byte-
+  identical after the editor check. No application tests or build were rerun,
+  and no checked-in PNG was regenerated.
+
 - The F-009 US4 checkout/payment recovery sequence passed XML parsing,
   unique-ID, parent/source/target-reference, geometry, page-bound, mapped-cell,
   and no-image checks: 82 cells (24 vertices, 56 edges). All 15 mapped

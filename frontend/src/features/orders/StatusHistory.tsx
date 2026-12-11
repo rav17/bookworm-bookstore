@@ -1,5 +1,6 @@
 import type { components } from "../../shared/api/schema";
 import { formatDateTime } from "../../shared/lib/format";
+import { orderStatusLabel } from "./statusLabels";
 
 type StatusChange = components["schemas"]["StatusChange"];
 
@@ -10,7 +11,7 @@ export function StatusHistory({ changes }: { changes: StatusChange[] }) {
       <ol>
         {changes.map((change) => (
           <li key={`${change.status}-${change.changedAt}`}>
-            <strong>{change.status}</strong>
+            <strong>{orderStatusLabel(change.status)}</strong>
             {" — "}
             <time dateTime={change.changedAt}>
               {formatDateTime(change.changedAt) ?? "Date unavailable"}

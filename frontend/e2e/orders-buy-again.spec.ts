@@ -135,8 +135,9 @@ test.describe("order history and Buy Again", () => {
     await expect(page.getByRole("heading", { name: "Order details" })).toBeVisible();
     await expect(page.getByText(confirmed.items[0].title)).toBeVisible();
     await expect(page.getByRole("region", { name: "Order status history" })).toBeVisible();
-    await expect(page.getByText("PENDING_PAYMENT")).toBeVisible();
-    await expect(page.getByRole("status").getByText("CONFIRMED")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Order status history" })
+      .getByText("Payment pending", { exact: true })).toBeVisible();
+    await expect(page.getByRole("status").getByText("Confirmed", { exact: true })).toBeVisible();
 
     await page.goto(`/orders/${foreignOrderId}`);
     await expect(page.getByRole("heading", { name: "Order not found" })).toBeVisible();
@@ -175,7 +176,8 @@ test.describe("order history and Buy Again", () => {
     await signIn(page, shoppingMember);
     await page.goto(`/orders/${pendingOrderId}`);
     await page.getByRole("button", { name: "Resume payment" }).click();
-    await expect(page.getByRole("status")).toContainText("EXPIRED");
+    await expect(page.getByRole("status").filter({ hasText: "Current status:" }))
+      .toContainText("Payment window expired");
     expect(new URL(page.url()).pathname).toBe(`/orders/${pendingOrderId}`);
     expect(detailReads).toBeGreaterThanOrEqual(2);
     expect(paymentSubmissions).toBe(0);

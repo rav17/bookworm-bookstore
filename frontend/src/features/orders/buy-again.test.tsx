@@ -183,7 +183,7 @@ describe("Buy Again", () => {
 
     renderApp(`/orders/${orderId}`, member);
 
-    expect((await screen.findAllByText("PENDING_PAYMENT")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Payment pending")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Buy Again" })).not.toBeInTheDocument();
   });
 });

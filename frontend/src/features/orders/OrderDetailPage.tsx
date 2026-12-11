@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "../../app/sessionContext";
 import { isNotFoundError } from "../../shared/api/errors";
 import { formatCalendarDate, formatDateTime, formatPrice } from "../../shared/lib/format";
@@ -6,7 +7,9 @@ import { ErrorState, LoadingState, NotFoundState } from "../../shared/ui/AsyncSt
 import { BuyAgainButton } from "./BuyAgainButton";
 import { PendingPaymentAction } from "./PendingPaymentAction";
 import { StatusHistory } from "./StatusHistory";
-import { useMemberOrder } from "./ordersApi";
+import { OrderLifecyclePanel } from "./OrderLifecyclePanel";
+import { orderKeys, useMemberOrder } from "./ordersApi";
+import { orderStatusLabel } from "./statusLabels";
 
 export function OrderDetailPage() {
   const session = useSession();
@@ -32,11 +35,14 @@ export function OrderDetailPage() {
 }
 
 function MemberOrderDetail({ memberId, orderId }: { memberId: string; orderId: string }) {
+  const queryClient = useQueryClient();
+  const progressKey = orderKeys.detail(memberId, orderId);
+  const refreshing = useIsFetching({ queryKey: progressKey }) > 0;
   const orderQuery = useMemberOrder(memberId, orderId);
   if (orderQuery.isPending) {
     return <LoadingState label="Loading your order details…" />;
   }
-  if (orderQuery.isError) {
+  if (orderQuery.isError && (!orderQuery.data || isNotFoundError(orderQuery.error))) {
     if (isNotFoundError(orderQuery.error)) {
       return (
         <NotFoundState title="Order not found">
@@ -54,7 +60,19 @@ function MemberOrderDetail({ memberId, orderId }: { memberId: string; orderId: s
       <h1 id="order-detail-heading">Order details</h1>
       <p>Order reference: {order.id}</p>
       <p>Placed: {formatDateTime(order.placedAt) ?? "Date unavailable"}</p>
-      <p role="status">Current status: <strong>{order.status}</strong></p>
+      <p role="status">Current status: <strong>{orderStatusLabel(order.status)}</strong></p>
+      <button
+        type="button"
+        className="button button--secondary"
+        disabled={refreshing}
+        onClick={() => void queryClient.invalidateQueries({ queryKey: progressKey })}
+      >
+        Refresh order progress
+      </button>
+      {refreshing ? <p role="status">Refreshing order progress…</p> : null}
+      {orderQuery.isError ? (
+        <ErrorState error={orderQuery.error} onRetry={() => void orderQuery.refetch()} />
+      ) : null}
       {order.estimatedDeliveryDate ? (
         <p>
           Approximate delivery: {formatCalendarDate(order.estimatedDeliveryDate) ?? "Date unavailable"}
@@ -99,6 +117,7 @@ function MemberOrderDetail({ memberId, orderId }: { memberId: string; orderId: s
         </dl>
       </section>
       <StatusHistory changes={order.statusHistory} />
+      <OrderLifecyclePanel memberId={memberId} order={order} />
       {order.status === "PENDING_PAYMENT" ? (
         <PendingPaymentAction memberId={memberId} orderId={order.id} />
       ) : null}

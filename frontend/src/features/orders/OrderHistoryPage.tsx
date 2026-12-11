@@ -3,6 +3,7 @@ import { useSession } from "../../app/sessionContext";
 import { formatPrice, formatDateTime } from "../../shared/lib/format";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/ui/AsyncState";
 import { useMemberOrders } from "./ordersApi";
+import { orderStatusLabel } from "./statusLabels";
 
 const defaultPageSize = 20;
 const pageSizes = [1, 10, 20, 50, 100];
@@ -82,7 +83,7 @@ function MemberOrderHistory({ memberId }: { memberId: string }) {
               <li key={order.id}>
                 <article className="order-card">
                   <h2><Link to={`/orders/${order.id}`}>Order reference: {order.id}</Link></h2>
-                  <p>Status: <strong>{order.status}</strong></p>
+                  <p>Status: <strong>{orderStatusLabel(order.status)}</strong></p>
                   <p>
                     Placed:{" "}
                     <time dateTime={order.placedAt}>

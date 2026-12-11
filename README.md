@@ -6,9 +6,12 @@ The implemented backend spans **F-001: Platform Foundation** through
 **F-008: Personalisation & Engagement**. **F-009: Frontend Shopping** is
 implemented through US1-US5: the React/TypeScript/Vite storefront supports
 public discovery, account and session journeys, basket and address management,
-checkout with mock payment, order history, and Buy Again. F-009 cancellation
-and return screens and F-008 engagement screens remain deferred; production
-hosting remains unspecified.
+checkout with mock payment, order history, and Buy Again. The implemented
+[customer order lifecycle follow-up](specs/011-customer-order-lifecycle-ui/spec.md)
+adds cancellation confirmation, physical-item return review, and separate
+shipment/refund progress with read-only refresh. Eligibility and financial
+outcomes remain server-owned. F-008 engagement screens remain deferred;
+production hosting remains unspecified.
 
 ## Current foundation
 
@@ -48,6 +51,31 @@ npm run test -- --run
 npm run e2e
 ```
 
+## F-010 delivery evidence
+
+F-010 records coverage, API-operation results, the scoped security review, and
+a local-only shopping demonstration. From `backend`, the final
+`.\mvnw.cmd -B -ntp clean verify` passed **589 tests** with no failures,
+errors, or skips. JaCoCo coverage was 63.25% instructions, 43.85% branches,
+66.16% lines, 61.76% methods, and 95.25% classes. From `frontend`,
+`npm run test:coverage` passed **85 tests across 15 files** (85.58%
+statements, 79.89% branches, 86.43% functions, 85.71% lines); typecheck,
+lint, build, and `npm audit` also passed, with 0 npm audit findings.
+
+The Insomnia collection represents all **47** OpenAPI operations; 21 passed,
+3 privileged operations were blocked for lack of an authorized operations
+identity, and 23 were not run because their operation-specific fixtures or
+sequences were not exercised. Maven Dependency-Check was not run because
+`NVD_API_KEY` was unavailable. No coverage threshold is imposed. Full
+commands, outcomes, limitations, and the local demo reference are in the
+[F-010 verification report](specs/010-delivery-evidence/verification-report.md).
+
+Related evidence: [API operation mapping](specs/010-delivery-evidence/contracts/api-operation-coverage.md),
+[endpoint results](specs/010-delivery-evidence/endpoint-results.md),
+[security review](specs/010-delivery-evidence/security-review.md), and
+[validation quickstart](specs/010-delivery-evidence/quickstart.md). The demo
+and PR-body draft remain local; no PR was published or video uploaded.
+
 ## Project documentation
 
 - [OpenAPI contract](api/openapi.yaml)
@@ -59,6 +87,10 @@ npm run e2e
 - [F-002 implementation tasks](specs/002-member-access/tasks.md)
 - [F-009 specification](specs/009-frontend-shopping/spec.md)
 - [F-009 implementation tasks and verification evidence](specs/009-frontend-shopping/tasks.md)
+- [F-010 specification](specs/010-delivery-evidence/spec.md)
+- [F-010 implementation tasks and verification evidence](specs/010-delivery-evidence/tasks.md)
+- [Customer order lifecycle UI validation and usage](specs/011-customer-order-lifecycle-ui/quickstart.md)
+- [Customer order lifecycle UI tasks and verification](specs/011-customer-order-lifecycle-ui/tasks.md)
 
 ## Architecture diagrams
 
@@ -83,14 +115,17 @@ acceptance again; unchanged views retain their recorded acceptance.
 
 The [shared current-state index](docs/architecture/solution/current/index.md)
 records each view's scope, evidence, validation, and acceptance status. The
-System Context, Architecture Overview, Logical Components, F-009 US4/US5
-sequences, and Security viewpoint are accepted through F-009. The Use Cases
-view is unchanged because its existing goals cover the implemented journeys.
-The architecture-on-a-page now summarizes F-001 through F-009 and was accepted
-by the user on 2026-12-09.
+System Context, Architecture Overview, Logical Components, and Security
+viewpoint incorporate the customer lifecycle UI follow-up and are accepted
+with their recorded limitations. The Use Cases view is unchanged because its
+existing goals cover the implemented journeys; existing Stage 2 sequences
+retain their prior named-scenario scopes. The architecture-on-a-page now
+summarizes F-001 through F-009 plus the customer lifecycle UI follow-up and was
+accepted by the user on 2026-12-11.
 See the [editable Draw.io
 source](docs/architecture/solution/current/architecture-on-a-page.drawio).
-Interactive editing verification remains unperformed.
+The disposable Draw.io desktop copy displayed the diagram after its view was
+reset; direct editing and saving in the editor remain unverified.
 
 ![Book Worm current architecture at a glance](docs/architecture/solution/current/architecture-on-a-page.png)
 

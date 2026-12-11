@@ -1,0 +1,1962 @@
+type: collection.insomnia.rest/5.0
+schema_version: '5.1'
+name: Book Worm API
+meta:
+  id: wrk_f010_bookworm_api
+  created: 1796881129332
+  modified: 1796881129332
+  description: F-010 local API operation verification. Use only with a run-owned non-production environment.
+collection:
+- name: GET /api/v1/health [getHealth]
+  url: '{{ _.base_url }}/api/v1/health'
+  method: GET
+  meta:
+    id: req_f010_001
+    created: 1796881129334
+    modified: 1796881129334
+    description: 'operationId: getHealth
+
+      Preconditions: Anonymous or guest-session access.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      status\");\n});"
+- name: POST /api/v1/orders/{orderId}/payments [payForOrder]
+  url: '{{ _.base_url }}/api/v1/orders/{{ _.order_id }}/payments'
+  method: POST
+  meta:
+    id: req_f010_002
+    created: 1796881129336
+    modified: 1796881129336
+    description: 'operationId: payForOrder
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: orderId.
+
+      Inputs: path:orderId, header:Idempotency-Key; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Pay for or complete the authenticated member''s pending order. Confirm
+      the corresponding persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Idempotency-Key
+    value: '{{ _.idempotency_key }}'
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      status\");\n  insomnia.expect(responseBody).to.have.property(\"submissionId\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      amount\");\n  insomnia.expect(responseBody).to.have.property(\"currency\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      order\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"method":"CREDIT_CARD","token":"{{ _.mock_payment_token }}"}'
+  pathParameters:
+  - name: orderId
+    value: '{{ _.order_id }}'
+- name: GET /api/v1/csrf [getCsrfToken]
+  url: '{{ _.base_url }}/api/v1/csrf'
+  method: GET
+  meta:
+    id: req_f010_003
+    created: 1796881129338
+    modified: 1796881129338
+    description: 'operationId: getCsrfToken
+
+      Preconditions: Anonymous or guest-session access.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 204.
+
+      No persistent database mutation is expected; this response may set the local CSRF cookie.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: '*/*'
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 204', () => {\n  insomnia.expect(insomnia.response.code).to.eql(204);\n\
+      });"
+- name: POST /api/v1/members [registerMember]
+  url: '{{ _.base_url }}/api/v1/members'
+  method: POST
+  meta:
+    id: req_f010_004
+    created: 1796881129340
+    modified: 1796881129340
+    description: 'operationId: registerMember
+
+      Preconditions: Anonymous or guest-session access.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 201, JSON object.
+
+      Persistent effect: Expected write: Register a customer account. Confirm the corresponding persisted change
+      with a read-only query against the run-owned database.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 201', () => {\n  insomnia.expect(insomnia.response.code).to.eql(201);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"username\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"username":"f010-{{ _.run_suffix }}","password":"{{ _.test_password }}"}'
+- name: POST /api/v1/auth/session [createSession]
+  url: '{{ _.base_url }}/api/v1/auth/session'
+  method: POST
+  meta:
+    id: req_f010_005
+    created: 1796881129342
+    modified: 1796881129342
+    description: 'operationId: createSession
+
+      Preconditions: Anonymous or guest-session access.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: No business-database mutation is expected; verify the servlet-container session with an authenticated follow-up request.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"username\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"username":"f010-{{ _.run_suffix }}","password":"{{ _.test_password }}"}'
+- name: POST /api/v1/auth/logout [logout]
+  url: '{{ _.base_url }}/api/v1/auth/logout'
+  method: POST
+  meta:
+    id: req_f010_006
+    created: 1796881129344
+    modified: 1796881129344
+    description: 'operationId: logout
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 204.
+
+      Persistent effect: No business-database mutation is expected; verify session invalidation with a subsequent anonymous request.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: '*/*'
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 204', () => {\n  insomnia.expect(insomnia.response.code).to.eql(204);\n\
+      });"
+- name: GET /api/v1/members/me [getCurrentMember]
+  url: '{{ _.base_url }}/api/v1/members/me'
+  method: GET
+  meta:
+    id: req_f010_007
+    created: 1796881129346
+    modified: 1796881129346
+    description: 'operationId: getCurrentMember
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"username\");\n});"
+- name: GET /api/v1/members/me/recommendations [listMemberRecommendations]
+  url: '{{ _.base_url }}/api/v1/members/me/recommendations'
+  method: GET
+  meta:
+    id: req_f010_008
+    created: 1796881129348
+    modified: 1796881129348
+    description: 'operationId: listMemberRecommendations
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: query:limit; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n});"
+  parameters:
+  - name: limit
+    value: '20'
+- name: GET /api/v1/members/me/wishlist [listMemberWishlist]
+  url: '{{ _.base_url }}/api/v1/members/me/wishlist'
+  method: GET
+  meta:
+    id: req_f010_009
+    created: 1796881129350
+    modified: 1796881129350
+    description: 'operationId: listMemberWishlist
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: query:page, query:size; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"page\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      size\");\n  insomnia.expect(responseBody).to.have.property(\"totalItems\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totalPages\");\n  insomnia.expect(responseBody).to.have.property(\"hasNext\");\n});"
+  parameters:
+  - name: page
+    value: '0'
+  - name: size
+    value: '20'
+- name: PUT /api/v1/members/me/wishlist/{bookId} [addBookToWishlist]
+  url: '{{ _.base_url }}/api/v1/members/me/wishlist/{{ _.book_id }}'
+  method: PUT
+  meta:
+    id: req_f010_010
+    created: 1796881129352
+    modified: 1796881129352
+    description: 'operationId: addBookToWishlist
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: bookId.
+
+      Inputs: path:bookId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 204.
+
+      Persistent effect: Expected write: Add a book to the signed-in member''s wishlist. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: '*/*'
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 204', () => {\n  insomnia.expect(insomnia.response.code).to.eql(204);\n\
+      });"
+  pathParameters:
+  - name: bookId
+    value: '{{ _.book_id }}'
+- name: DELETE /api/v1/members/me/wishlist/{bookId} [removeBookFromWishlist]
+  url: '{{ _.base_url }}/api/v1/members/me/wishlist/{{ _.book_id }}'
+  method: DELETE
+  meta:
+    id: req_f010_011
+    created: 1796881129353
+    modified: 1796881129353
+    description: 'operationId: removeBookFromWishlist
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: bookId.
+
+      Inputs: path:bookId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 204.
+
+      Persistent effect: Expected write: Remove a book from the signed-in member''s wishlist. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: '*/*'
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 204', () => {\n  insomnia.expect(insomnia.response.code).to.eql(204);\n\
+      });"
+  pathParameters:
+  - name: bookId
+    value: '{{ _.book_id }}'
+- name: GET /api/v1/members/me/writers [listFollowedWriters]
+  url: '{{ _.base_url }}/api/v1/members/me/writers'
+  method: GET
+  meta:
+    id: req_f010_012
+    created: 1796881129355
+    modified: 1796881129355
+    description: 'operationId: listFollowedWriters
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: query:page, query:size; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"page\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      size\");\n  insomnia.expect(responseBody).to.have.property(\"totalItems\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totalPages\");\n  insomnia.expect(responseBody).to.have.property(\"hasNext\");\n});"
+  parameters:
+  - name: page
+    value: '0'
+  - name: size
+    value: '20'
+- name: PUT /api/v1/members/me/writers/{writerId} [followWriter]
+  url: '{{ _.base_url }}/api/v1/members/me/writers/{{ _.writer_id }}'
+  method: PUT
+  meta:
+    id: req_f010_013
+    created: 1796881129357
+    modified: 1796881129357
+    description: 'operationId: followWriter
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: writerId.
+
+      Inputs: path:writerId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 204.
+
+      Persistent effect: Expected write: Follow a writer for the signed-in member. Confirm the corresponding persisted
+      change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: '*/*'
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 204', () => {\n  insomnia.expect(insomnia.response.code).to.eql(204);\n\
+      });"
+  pathParameters:
+  - name: writerId
+    value: '{{ _.writer_id }}'
+- name: DELETE /api/v1/members/me/writers/{writerId} [unfollowWriter]
+  url: '{{ _.base_url }}/api/v1/members/me/writers/{{ _.writer_id }}'
+  method: DELETE
+  meta:
+    id: req_f010_014
+    created: 1796881129358
+    modified: 1796881129358
+    description: 'operationId: unfollowWriter
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: writerId.
+
+      Inputs: path:writerId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 204.
+
+      Persistent effect: Expected write: Remove a writer from the signed-in member''s followed list. Confirm the
+      corresponding persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: '*/*'
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 204', () => {\n  insomnia.expect(insomnia.response.code).to.eql(204);\n\
+      });"
+  pathParameters:
+  - name: writerId
+    value: '{{ _.writer_id }}'
+- name: GET /api/v1/members/me/addresses [listMemberAddresses]
+  url: '{{ _.base_url }}/api/v1/members/me/addresses'
+  method: GET
+  meta:
+    id: req_f010_015
+    created: 1796881129360
+    modified: 1796881129360
+    description: 'operationId: listMemberAddresses
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON array.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('array');\n});"
+- name: POST /api/v1/members/me/addresses [createMemberAddress]
+  url: '{{ _.base_url }}/api/v1/members/me/addresses'
+  method: POST
+  meta:
+    id: req_f010_016
+    created: 1796881129361
+    modified: 1796881129361
+    description: 'operationId: createMemberAddress
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 201, JSON object.
+
+      Persistent effect: Expected write: Add a delivery address for the authenticated member. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 201', () => {\n  insomnia.expect(insomnia.response.code).to.eql(201);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"recipientName\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      contactPhone\");\n  insomnia.expect(responseBody).to.have.property(\"addressLine1\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      locality\");\n  insomnia.expect(responseBody).to.have.property(\"region\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      postalCode\");\n  insomnia.expect(responseBody).to.have.property(\"countryCode\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      isDefault\");\n  insomnia.expect(responseBody).to.have.property(\"createdAt\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      updatedAt\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"recipientName":"F010 Synthetic Recipient","contactPhone":"+15555550100","addressLine1":"100 Test Avenue","locality":"Example
+      City","region":"EX","postalCode":"00000","countryCode":"US"}'
+- name: GET /api/v1/members/me/addresses/{addressId} [getMemberAddress]
+  url: '{{ _.base_url }}/api/v1/members/me/addresses/{{ _.address_id }}'
+  method: GET
+  meta:
+    id: req_f010_017
+    created: 1796881129363
+    modified: 1796881129363
+    description: 'operationId: getMemberAddress
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: addressId.
+
+      Inputs: path:addressId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"recipientName\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      contactPhone\");\n  insomnia.expect(responseBody).to.have.property(\"addressLine1\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      locality\");\n  insomnia.expect(responseBody).to.have.property(\"region\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      postalCode\");\n  insomnia.expect(responseBody).to.have.property(\"countryCode\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      isDefault\");\n  insomnia.expect(responseBody).to.have.property(\"createdAt\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      updatedAt\");\n});"
+  pathParameters:
+  - name: addressId
+    value: '{{ _.address_id }}'
+- name: PATCH /api/v1/members/me/addresses/{addressId} [updateMemberAddress]
+  url: '{{ _.base_url }}/api/v1/members/me/addresses/{{ _.address_id }}'
+  method: PATCH
+  meta:
+    id: req_f010_018
+    created: 1796881129364
+    modified: 1796881129364
+    description: 'operationId: updateMemberAddress
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: addressId.
+
+      Inputs: path:addressId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Update an address owned by the authenticated member. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"recipientName\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      contactPhone\");\n  insomnia.expect(responseBody).to.have.property(\"addressLine1\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      locality\");\n  insomnia.expect(responseBody).to.have.property(\"region\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      postalCode\");\n  insomnia.expect(responseBody).to.have.property(\"countryCode\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      isDefault\");\n  insomnia.expect(responseBody).to.have.property(\"createdAt\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      updatedAt\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"recipientName":"F010 Synthetic Recipient","contactPhone":"+15555550100","addressLine1":"100 Test Avenue","addressLine2":"F010
+      synthetic value","locality":"Example City","region":"EX","postalCode":"00000","countryCode":"US","label":"F010
+      synthetic"}'
+  pathParameters:
+  - name: addressId
+    value: '{{ _.address_id }}'
+- name: DELETE /api/v1/members/me/addresses/{addressId} [deleteMemberAddress]
+  url: '{{ _.base_url }}/api/v1/members/me/addresses/{{ _.address_id }}'
+  method: DELETE
+  meta:
+    id: req_f010_019
+    created: 1796881129365
+    modified: 1796881129365
+    description: 'operationId: deleteMemberAddress
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: addressId.
+
+      Inputs: path:addressId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 204.
+
+      Persistent effect: Expected write: Delete an address owned by the authenticated member. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: '*/*'
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 204', () => {\n  insomnia.expect(insomnia.response.code).to.eql(204);\n\
+      });"
+  pathParameters:
+  - name: addressId
+    value: '{{ _.address_id }}'
+- name: PUT /api/v1/members/me/addresses/{addressId}/default [setDefaultMemberAddress]
+  url: '{{ _.base_url }}/api/v1/members/me/addresses/{{ _.address_id }}/default'
+  method: PUT
+  meta:
+    id: req_f010_020
+    created: 1796881129367
+    modified: 1796881129367
+    description: 'operationId: setDefaultMemberAddress
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: addressId.
+
+      Inputs: path:addressId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Make an owned address the member''s default. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"recipientName\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      contactPhone\");\n  insomnia.expect(responseBody).to.have.property(\"addressLine1\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      locality\");\n  insomnia.expect(responseBody).to.have.property(\"region\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      postalCode\");\n  insomnia.expect(responseBody).to.have.property(\"countryCode\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      isDefault\");\n  insomnia.expect(responseBody).to.have.property(\"createdAt\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      updatedAt\");\n});"
+  pathParameters:
+  - name: addressId
+    value: '{{ _.address_id }}'
+- name: GET /api/v1/categories [listCategories]
+  url: '{{ _.base_url }}/api/v1/categories'
+  method: GET
+  meta:
+    id: req_f010_021
+    created: 1796881129369
+    modified: 1796881129369
+    description: 'operationId: listCategories
+
+      Preconditions: Anonymous or guest-session access.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON array.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('array');\n});"
+- name: GET /api/v1/publishers [listPublishers]
+  url: '{{ _.base_url }}/api/v1/publishers'
+  method: GET
+  meta:
+    id: req_f010_022
+    created: 1796881129371
+    modified: 1796881129371
+    description: 'operationId: listPublishers
+
+      Preconditions: Anonymous or guest-session access.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON array.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('array');\n});"
+- name: GET /api/v1/books [searchBooks]
+  url: '{{ _.base_url }}/api/v1/books'
+  method: GET
+  meta:
+    id: req_f010_023
+    created: 1796881129373
+    modified: 1796881129373
+    description: 'operationId: searchBooks
+
+      Preconditions: Anonymous or authenticated optional-session access.
+
+      Inputs: query:q, query:categoryId, query:publisherId, query:language, query:format, query:minPrice, query:maxPrice,
+      query:page, query:size, query:sort; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"page\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      size\");\n  insomnia.expect(responseBody).to.have.property(\"totalItems\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totalPages\");\n  insomnia.expect(responseBody).to.have.property(\"hasNext\");\n});"
+  parameters:
+  - name: page
+    value: '0'
+  - name: size
+    value: '20'
+  - name: sort
+    value: title,asc
+- name: GET /api/v1/books/{bookId} [getBook]
+  url: '{{ _.base_url }}/api/v1/books/{{ _.book_id }}'
+  method: GET
+  meta:
+    id: req_f010_024
+    created: 1796881129375
+    modified: 1796881129375
+    description: 'operationId: getBook
+
+      Preconditions: Anonymous or authenticated optional-session access. Replace path placeholders with run-owned
+      fixture identifiers: bookId.
+
+      Inputs: path:bookId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"title\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      description\");\n  insomnia.expect(responseBody).to.have.property(\"authors\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      formats\");\n  insomnia.expect(responseBody).to.have.property(\"genres\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      language\");\n  insomnia.expect(responseBody).to.have.property(\"publisher\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      available\");\n});"
+  pathParameters:
+  - name: bookId
+    value: '{{ _.book_id }}'
+- name: GET /api/v1/books/{bookId}/reviews [listBookReviews]
+  url: '{{ _.base_url }}/api/v1/books/{{ _.book_id }}/reviews'
+  method: GET
+  meta:
+    id: req_f010_025
+    created: 1796881129377
+    modified: 1796881129377
+    description: 'operationId: listBookReviews
+
+      Preconditions: Anonymous or authenticated optional-session access. Replace path placeholders with run-owned
+      fixture identifiers: bookId.
+
+      Inputs: path:bookId, query:page, query:size; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      page\");\n  insomnia.expect(responseBody).to.have.property(\"size\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totalItems\");\n  insomnia.expect(responseBody).to.have.property(\"totalPages\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      hasNext\");\n  insomnia.expect(responseBody).to.have.property(\"items\");\n});"
+  pathParameters:
+  - name: bookId
+    value: '{{ _.book_id }}'
+  parameters:
+  - name: page
+    value: '0'
+  - name: size
+    value: '20'
+- name: POST /api/v1/books/{bookId}/reviews [submitBookReview]
+  url: '{{ _.base_url }}/api/v1/books/{{ _.book_id }}/reviews'
+  method: POST
+  meta:
+    id: req_f010_026
+    created: 1796881129378
+    modified: 1796881129378
+    description: 'operationId: submitBookReview
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: bookId.
+
+      Inputs: path:bookId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 201, JSON object.
+
+      Persistent effect: Expected write: Submit the member''s one current review for a purchased book. Confirm the
+      corresponding persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 201', () => {\n  insomnia.expect(insomnia.response.code).to.eql(201);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      rating\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"rating":1}'
+  pathParameters:
+  - name: bookId
+    value: '{{ _.book_id }}'
+- name: GET /api/v1/books/{bookId}/related [listRelatedBooks]
+  url: '{{ _.base_url }}/api/v1/books/{{ _.book_id }}/related'
+  method: GET
+  meta:
+    id: req_f010_027
+    created: 1796881129380
+    modified: 1796881129380
+    description: 'operationId: listRelatedBooks
+
+      Preconditions: Anonymous or authenticated optional-session access. Replace path placeholders with run-owned
+      fixture identifiers: bookId.
+
+      Inputs: path:bookId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON array.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('array');\n});"
+  pathParameters:
+  - name: bookId
+    value: '{{ _.book_id }}'
+- name: GET /api/v1/home [getCatalogueHome]
+  url: '{{ _.base_url }}/api/v1/home'
+  method: GET
+  meta:
+    id: req_f010_028
+    created: 1796881129382
+    modified: 1796881129382
+    description: 'operationId: getCatalogueHome
+
+      Preconditions: Anonymous or authenticated optional-session access.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      sections\");\n});"
+- name: GET /api/v1/cart [getCart]
+  url: '{{ _.base_url }}/api/v1/cart'
+  method: GET
+  meta:
+    id: req_f010_029
+    created: 1796881129384
+    modified: 1796881129384
+    description: 'operationId: getCart
+
+      Preconditions: Anonymous or guest-session access.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"itemCount\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n});"
+- name: PUT /api/v1/cart/items/{bookFormatId} [setCartItemQuantity]
+  url: '{{ _.base_url }}/api/v1/cart/items/{{ _.book_format_id }}'
+  method: PUT
+  meta:
+    id: req_f010_030
+    created: 1796881129386
+    modified: 1796881129386
+    description: 'operationId: setCartItemQuantity
+
+      Preconditions: Anonymous or guest-session access. Replace path placeholders with run-owned fixture identifiers:
+      bookFormatId.
+
+      Inputs: path:bookFormatId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Set the desired quantity of one format in the current cart. Confirm the
+      corresponding persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"itemCount\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"quantity":1}'
+  pathParameters:
+  - name: bookFormatId
+    value: '{{ _.book_format_id }}'
+- name: DELETE /api/v1/cart/items/{bookFormatId} [removeCartItem]
+  url: '{{ _.base_url }}/api/v1/cart/items/{{ _.book_format_id }}'
+  method: DELETE
+  meta:
+    id: req_f010_031
+    created: 1796881129387
+    modified: 1796881129387
+    description: 'operationId: removeCartItem
+
+      Preconditions: Anonymous or guest-session access. Replace path placeholders with run-owned fixture identifiers:
+      bookFormatId.
+
+      Inputs: path:bookFormatId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Remove one format from the current cart. Confirm the corresponding persisted
+      change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"itemCount\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n});"
+  pathParameters:
+  - name: bookFormatId
+    value: '{{ _.book_format_id }}'
+- name: PUT /api/v1/cart/coupon [setCartCoupon]
+  url: '{{ _.base_url }}/api/v1/cart/coupon'
+  method: PUT
+  meta:
+    id: req_f010_032
+    created: 1796881129389
+    modified: 1796881129389
+    description: 'operationId: setCartCoupon
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Preview one eligible coupon on the current member cart. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"itemCount\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"code":"F010-PLACEHOLDER"}'
+- name: DELETE /api/v1/cart/coupon [clearCartCoupon]
+  url: '{{ _.base_url }}/api/v1/cart/coupon'
+  method: DELETE
+  meta:
+    id: req_f010_033
+    created: 1796881129390
+    modified: 1796881129390
+    description: 'operationId: clearCartCoupon
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Clear the coupon selection from the current member cart. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"itemCount\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n});"
+- name: PUT /api/v1/cart/points [setCartPoints]
+  url: '{{ _.base_url }}/api/v1/cart/points'
+  method: PUT
+  meta:
+    id: req_f010_034
+    created: 1796881129392
+    modified: 1796881129392
+    description: 'operationId: setCartPoints
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Preview a whole number of the current member''s own gift points. Confirm
+      the corresponding persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"itemCount\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"points":1}'
+- name: DELETE /api/v1/cart/points [clearCartPoints]
+  url: '{{ _.base_url }}/api/v1/cart/points'
+  method: DELETE
+  meta:
+    id: req_f010_035
+    created: 1796881129393
+    modified: 1796881129393
+    description: 'operationId: clearCartPoints
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: none; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Clear the gift-points selection from the current member cart. Confirm the
+      corresponding persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"itemCount\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n});"
+- name: GET /api/v1/checkout/quote [getCheckoutQuote]
+  url: '{{ _.base_url }}/api/v1/checkout/quote'
+  method: GET
+  meta:
+    id: req_f010_036
+    created: 1796881129395
+    modified: 1796881129395
+    description: 'operationId: getCheckoutQuote
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: query:addressId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      reviewToken\");\n  insomnia.expect(responseBody).to.have.property(\"items\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n  insomnia.expect(responseBody).to.have.property(\"currency\");\n});"
+- name: POST /api/v1/orders [placeOrder]
+  url: '{{ _.base_url }}/api/v1/orders'
+  method: POST
+  meta:
+    id: req_f010_037
+    created: 1796881129397
+    modified: 1796881129397
+    description: 'operationId: placeOrder
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: header:Idempotency-Key; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 201, JSON object.
+
+      Persistent effect: Expected write: Place the currently reviewed checkout. Confirm the corresponding persisted
+      change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Idempotency-Key
+    value: '{{ _.idempotency_key }}'
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 201', () => {\n  insomnia.expect(insomnia.response.code).to.eql(201);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"placedAt\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      expiresAt\");\n  insomnia.expect(responseBody).to.have.property(\"status\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"totals\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      currency\");\n  insomnia.expect(responseBody).to.have.property(\"statusHistory\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"reviewToken":"{{ _.review_token }}"}'
+- name: GET /api/v1/orders [listOrders]
+  url: '{{ _.base_url }}/api/v1/orders'
+  method: GET
+  meta:
+    id: req_f010_038
+    created: 1796881129398
+    modified: 1796881129398
+    description: 'operationId: listOrders
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity.
+
+      Inputs: query:page, query:size; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: passed; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"page\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      size\");\n  insomnia.expect(responseBody).to.have.property(\"totalElements\");\n});"
+  parameters:
+  - name: page
+    value: '0'
+  - name: size
+    value: '20'
+- name: POST /api/v1/orders/{orderId}/cancellation [cancelOrder]
+  url: '{{ _.base_url }}/api/v1/orders/{{ _.order_id }}/cancellation'
+  method: POST
+  meta:
+    id: req_f010_039
+    created: 1796881129400
+    modified: 1796881129400
+    description: 'operationId: cancelOrder
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: orderId.
+
+      Inputs: path:orderId, header:Idempotency-Key; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Cancel an eligible confirmed order. Confirm the corresponding persisted
+      change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Idempotency-Key
+    value: '{{ _.idempotency_key }}'
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      orderId\");\n  insomnia.expect(responseBody).to.have.property(\"status\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      acceptedAt\");\n  insomnia.expect(responseBody).to.have.property(\"refundStatus\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      refundAmount\");\n  insomnia.expect(responseBody).to.have.property(\"currencyCode\");\n});"
+  pathParameters:
+  - name: orderId
+    value: '{{ _.order_id }}'
+- name: GET /api/v1/orders/{orderId}/cancellation [getOrderCancellation]
+  url: '{{ _.base_url }}/api/v1/orders/{{ _.order_id }}/cancellation'
+  method: GET
+  meta:
+    id: req_f010_040
+    created: 1796881129401
+    modified: 1796881129401
+    description: 'operationId: getOrderCancellation
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: orderId.
+
+      Inputs: path:orderId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      orderId\");\n  insomnia.expect(responseBody).to.have.property(\"status\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      acceptedAt\");\n  insomnia.expect(responseBody).to.have.property(\"refundStatus\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      refundAmount\");\n  insomnia.expect(responseBody).to.have.property(\"currencyCode\");\n});"
+  pathParameters:
+  - name: orderId
+    value: '{{ _.order_id }}'
+- name: POST /api/v1/orders/{orderId}/returns [requestOrderReturn]
+  url: '{{ _.base_url }}/api/v1/orders/{{ _.order_id }}/returns'
+  method: POST
+  meta:
+    id: req_f010_041
+    created: 1796881129403
+    modified: 1796881129403
+    description: 'operationId: requestOrderReturn
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: orderId.
+
+      Inputs: path:orderId, header:Idempotency-Key; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 201, JSON object.
+
+      Persistent effect: Expected write: Request a return for eligible physical quantities. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Idempotency-Key
+    value: '{{ _.idempotency_key }}'
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 201', () => {\n  insomnia.expect(insomnia.response.code).to.eql(201);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"orderId\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      reason\");\n  insomnia.expect(responseBody).to.have.property(\"status\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      requestedAt\");\n  insomnia.expect(responseBody).to.have.property(\"lines\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      returnShipmentInstructions\");\n  insomnia.expect(responseBody).to.have.property(\"refundStatus\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"reason":"DAMAGED","lines":[{"bookFormatId":"{{ _.book_format_id }}","quantity":1}]}'
+  pathParameters:
+  - name: orderId
+    value: '{{ _.order_id }}'
+- name: GET /api/v1/orders/{orderId}/returns [listOrderReturns]
+  url: '{{ _.base_url }}/api/v1/orders/{{ _.order_id }}/returns'
+  method: GET
+  meta:
+    id: req_f010_042
+    created: 1796881129404
+    modified: 1796881129404
+    description: 'operationId: listOrderReturns
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: orderId.
+
+      Inputs: path:orderId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n});"
+  pathParameters:
+  - name: orderId
+    value: '{{ _.order_id }}'
+- name: POST /api/v1/operations/orders/{orderId}/shipment-events [recordShipmentProgress]
+  url: '{{ _.base_url }}/api/v1/operations/orders/{{ _.order_id }}/shipment-events'
+  method: POST
+  meta:
+    id: req_f010_043
+    created: 1796881129406
+    modified: 1796881129406
+    description: 'operationId: recordShipmentProgress
+
+      Preconditions: Trusted operations authority and the referenced run-owned order/return fixture. Replace path
+      placeholders with run-owned fixture identifiers: orderId.
+
+      Inputs: path:orderId, header:Idempotency-Key; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Record trusted manual outbound shipment progress. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: blocked; required operations role was not provisioned; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Idempotency-Key
+    value: '{{ _.idempotency_key }}'
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      orderId\");\n  insomnia.expect(responseBody).to.have.property(\"status\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      occurredAt\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"status":"SHIPPED"}'
+  pathParameters:
+  - name: orderId
+    value: '{{ _.order_id }}'
+- name: POST /api/v1/operations/returns/{returnId}/shipment-events [recordReturnShipmentProgress]
+  url: '{{ _.base_url }}/api/v1/operations/returns/{{ _.return_id }}/shipment-events'
+  method: POST
+  meta:
+    id: req_f010_044
+    created: 1796881129408
+    modified: 1796881129408
+    description: 'operationId: recordReturnShipmentProgress
+
+      Preconditions: Trusted operations authority and the referenced run-owned order/return fixture. Replace path
+      placeholders with run-owned fixture identifiers: returnId.
+
+      Inputs: path:returnId, header:Idempotency-Key; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Record trusted manual return-shipment progress. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: blocked; required operations role was not provisioned; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Idempotency-Key
+    value: '{{ _.idempotency_key }}'
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"orderId\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      reason\");\n  insomnia.expect(responseBody).to.have.property(\"status\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      requestedAt\");\n  insomnia.expect(responseBody).to.have.property(\"lines\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      returnShipmentInstructions\");\n  insomnia.expect(responseBody).to.have.property(\"refundStatus\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"status":"IN_TRANSIT"}'
+  pathParameters:
+  - name: returnId
+    value: '{{ _.return_id }}'
+- name: POST /api/v1/operations/returns/{returnId}/decision [decideReturnAcceptance]
+  url: '{{ _.base_url }}/api/v1/operations/returns/{{ _.return_id }}/decision'
+  method: POST
+  meta:
+    id: req_f010_045
+    created: 1796881129410
+    modified: 1796881129410
+    description: 'operationId: decideReturnAcceptance
+
+      Preconditions: Trusted operations authority and the referenced run-owned order/return fixture. Replace path
+      placeholders with run-owned fixture identifiers: returnId.
+
+      Inputs: path:returnId, header:Idempotency-Key; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Accept or reject goods received for a return. Confirm the corresponding
+      persisted change with a read-only query against the run-owned database.
+
+      Execution: blocked; required operations role was not provisioned; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Idempotency-Key
+    value: '{{ _.idempotency_key }}'
+  - name: Content-Type
+    value: application/json
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"orderId\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      reason\");\n  insomnia.expect(responseBody).to.have.property(\"status\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      requestedAt\");\n  insomnia.expect(responseBody).to.have.property(\"lines\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      returnShipmentInstructions\");\n  insomnia.expect(responseBody).to.have.property(\"refundStatus\");\n});"
+  body:
+    mimeType: application/json
+    text: '{"decision":"ACCEPTED"}'
+  pathParameters:
+  - name: returnId
+    value: '{{ _.return_id }}'
+- name: GET /api/v1/orders/{orderId} [getOrder]
+  url: '{{ _.base_url }}/api/v1/orders/{{ _.order_id }}'
+  method: GET
+  meta:
+    id: req_f010_046
+    created: 1796881129412
+    modified: 1796881129412
+    description: 'operationId: getOrder
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: orderId.
+
+      Inputs: path:orderId; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      No persistent database mutation is expected; confirm no state change for this read.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      id\");\n  insomnia.expect(responseBody).to.have.property(\"placedAt\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      expiresAt\");\n  insomnia.expect(responseBody).to.have.property(\"status\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"totals\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      currency\");\n  insomnia.expect(responseBody).to.have.property(\"statusHistory\");\n});"
+  pathParameters:
+  - name: orderId
+    value: '{{ _.order_id }}'
+- name: POST /api/v1/orders/{orderId}/buy-again [buyAgain]
+  url: '{{ _.base_url }}/api/v1/orders/{{ _.order_id }}/buy-again'
+  method: POST
+  meta:
+    id: req_f010_047
+    created: 1796881129414
+    modified: 1796881129414
+    description: 'operationId: buyAgain
+
+      Preconditions: Authenticated member session; provide an isolated run-owned member identity. Replace path placeholders
+      with run-owned fixture identifiers: orderId.
+
+      Inputs: path:orderId, header:Idempotency-Key; synthetic body per the OpenAPI request schema when present.
+
+      Expected: HTTP 200, JSON object.
+
+      Persistent effect: Expected write: Add a confirmed order''s formats to the current basket atomically. Confirm
+      the corresponding persisted change with a read-only query against the run-owned database.
+
+      Execution: not-run; operation-specific state or request sequence was not exercised; see specs/010-delivery-evidence/endpoint-results.md.'
+  headers:
+  - name: Accept
+    value: application/json
+  - name: Idempotency-Key
+    value: '{{ _.idempotency_key }}'
+  - name: X-XSRF-TOKEN
+    value: '{{ _.csrf_token }}'
+  - name: Cookie
+    value: XSRF-TOKEN={{ _.csrf_token }}; JSESSIONID={{ _.session_cookie }}
+  settings:
+    cookies:
+      send: true
+      store: true
+    encodeUrl: true
+    rebuildPath: true
+  scripts:
+    afterResponse: "insomnia.test('OpenAPI success status is 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n\
+      });\n\nconst responseBody = insomnia.response.json();\ninsomnia.test('OpenAPI response schema has the documented\
+      \ top-level shape', () => {\n  insomnia.expect(responseBody).to.be.an('object');\n  insomnia.expect(responseBody).to.have.property(\"\
+      items\");\n  insomnia.expect(responseBody).to.have.property(\"itemCount\");\n  insomnia.expect(responseBody).to.have.property(\"\
+      totals\");\n});"
+  pathParameters:
+  - name: orderId
+    value: '{{ _.order_id }}'
+environments:
+  name: Base Environment
+  meta:
+    id: env_f010_base
+    created: 1796881129332
+    modified: 1796881129332
+  data:
+    base_url: http://localhost:8080
+  subEnvironments:
+  - name: Local
+    meta:
+      id: env_f010_local
+      created: 1796881129332
+      modified: 1796881129332
+      description: Placeholder-only local environment; replace values only with synthetic run-owned data.
+    data:
+      base_url: http://localhost:8080
+      run_suffix: replace-with-unique-run-suffix
+      test_password: replace-locally-with-synthetic-test-password
+      csrf_token: populated-by-CSRF-bootstrap-request
+      session_cookie: ''
+      mock_payment_token: replace-locally-with-non-sensitive-mock-token
+      review_token: replace-locally-with-response-review-token
+      idempotency_key: '"00000000-0000-4000-8000-000000000001"'
+      order_id: 00000000-0000-4000-8000-000000000001
+      book_id: 00000000-0000-4000-8000-000000000001
+      writer_id: 00000000-0000-4000-8000-000000000001
+      address_id: 00000000-0000-4000-8000-000000000001
+      book_format_id: 00000000-0000-4000-8000-000000000001
+      return_id: 00000000-0000-4000-8000-000000000001
+cookieJar:
+  name: Cookie Jar
+  meta:
+    id: jar_f010_local
+    created: 1796881129332
+    modified: 1796881129332
+  cookies: []

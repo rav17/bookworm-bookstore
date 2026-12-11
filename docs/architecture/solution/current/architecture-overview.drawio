@@ -5,14 +5,14 @@
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="title" value="Book Worm - Current Architecture (F-001 through F-009 US1-US5)" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#1B1F24;" vertex="1" parent="1">
+        <mxCell id="title" value="Book Worm - Current Architecture (F-001-F-009 + Lifecycle UI)" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;strokeColor=none;fillColor=none;fontColor=#1B1F24;" vertex="1" parent="1">
           <mxGeometry x="40" y="20" width="1070" height="40" as="geometry"/>
         </mxCell>
         <mxCell id="client" value="External API client" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="1">
           <mxGeometry x="25" y="155" width="140" height="70" as="geometry"/>
         </mxCell>
-        <mxCell id="storefront" value="Book Worm Storefront&lt;br&gt;&lt;small&gt;React + TypeScript SPA; F-009 US1-US5&lt;br&gt;Discovery, account/session,&lt;br&gt;basket/addresses, checkout/mock payment,&lt;br&gt;order history and Buy Again&lt;br&gt;Typed OpenAPI, session/query state&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#75B798;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="20" y="285" width="175" height="125" as="geometry"/>
+        <mxCell id="storefront" value="Book Worm Storefront&lt;br&gt;&lt;small&gt;React + TypeScript SPA; F-009&lt;br&gt;Discovery, account/session,&lt;br&gt;basket/addresses, checkout/mock payment,&lt;br&gt;order history and Buy Again&lt;br&gt;Cancellation / physical returns&lt;br&gt;Shipment/refund progress + refresh&lt;br&gt;Typed existing F-007 APIs;&lt;br&gt;member-scoped same-key recovery&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F7EF;strokeColor=#75B798;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="285" width="175" height="185" as="geometry"/>
         </mxCell>
         <mxCell id="backend-boundary" value="Book Worm Backend — one Spring Boot deployable" style="swimlane;startSize=36;horizontal=1;rounded=1;fillColor=#F7F8FA;strokeColor=#D5DAE1;fontColor=#1B1F24;fontSize=14;fontStyle=1;whiteSpace=wrap;html=1;container=1;collapsible=0;" vertex="1" parent="1">
           <mxGeometry x="210" y="90" width="760" height="750" as="geometry"/>
@@ -38,8 +38,8 @@
         <mxCell id="catalogue-persistence" value="Catalogue repositories&lt;br&gt;&lt;small&gt;JDBC projections, book access grants and curated JPA mappings&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="backend-boundary">
           <mxGeometry x="35" y="440" width="180" height="80" as="geometry"/>
         </mxCell>
-        <mxCell id="module-note" value="F-009 storefront implements US1-US5. Cancellation/return UI and F-008 engagement screens remain deferred. F-008 grants are preconfigured; payments are mock and shipping/returns are manual. Production topology is unresolved." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=10;align=left;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="700" y="850" width="260" height="95" as="geometry"/>
+        <mxCell id="module-note" value="F-009 US1-US5 + customer lifecycle UI use existing APIs; no backend/schema change. Backend owns eligibility, cumulative quantities and refunds. F-008 engagement UI remains deferred and grants preconfigured. Payments are mock; shipping/return operations stay ADMIN-only, outside customer controls. No live carrier or production topology." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#1B1F24;fontSize=10;align=left;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="700" y="850" width="260" height="110" as="geometry"/>
         </mxCell>
         <mxCell id="health" value="Platform health&lt;br&gt;&lt;small&gt;Controller, cached readiness,&lt;br&gt;database probe&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="backend-boundary">
           <mxGeometry x="35" y="190" width="180" height="80" as="geometry"/>
