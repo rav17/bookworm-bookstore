@@ -1,0 +1,164 @@
+1
+00:00:00,000 --> 00:00:03,214
+Book Worm is a responsive eCommerce bookstore,
+
+2
+00:00:03,214 --> 00:00:07,615
+built from reviewed specifications instead of one-shot prompts.
+
+3
+00:00:07,615 --> 00:00:12,296
+I used Spec Kit for spec-driven development, VS Code as the editor,
+
+4
+00:00:12,296 --> 00:00:14,672
+and Kiro as the agentic assistant.
+
+5
+00:00:15,272 --> 00:00:21,320
+Shoppers browse as guests, search and filter the catalogue, pick a book format,
+
+6
+00:00:21,320 --> 00:00:22,851
+and manage a basket.
+
+7
+00:00:22,851 --> 00:00:28,823
+Members save addresses, check out with simulated payment, see recommendations,
+
+8
+00:00:28,823 --> 00:00:32,421
+review orders, cancel or return, and buy again.
+
+9
+00:00:32,421 --> 00:00:35,713
+The same layout works on phone and desktop.
+
+10
+00:00:36,313 --> 00:00:42,693
+The React 19, TypeScript and Vite storefront uses types generated from the OpenAPI
+
+11
+00:00:42,693 --> 00:00:43,393
+contract.
+
+12
+00:00:43,393 --> 00:00:49,618
+A Spring Boot modular monolith owns sessions, pricing, orders and mock payments,
+
+13
+00:00:49,618 --> 00:00:51,640
+with PostgreSQL behind it.
+
+14
+00:00:51,640 --> 00:00:55,219
+The browser never decides what an order costs.
+
+15
+00:00:55,819 --> 00:00:57,850
+Here are the steps I took.
+
+16
+00:00:57,850 --> 00:01:01,286
+First, a constitution set the project rules.
+
+17
+00:01:01,286 --> 00:01:05,737
+For each of twelve features I ran specify, clarify, plan,
+
+18
+00:01:05,737 --> 00:01:11,671
+tasks and analyze in Spec Kit, and reviewed every artifact before moving on.
+
+19
+00:01:11,671 --> 00:01:14,795
+Kiro then imported them as twelve specs,
+
+20
+00:01:14,795 --> 00:01:20,964
+with forty-five requirements and four hundred thirty-three acceptance criteria.
+
+21
+00:01:20,964 --> 00:01:24,478
+Implementation ran task by task, tests first,
+
+22
+00:01:24,478 --> 00:01:28,304
+and converge checked the result against the spec.
+
+23
+00:01:28,304 --> 00:01:29,787
+The agent proposes.
+
+24
+00:01:29,787 --> 00:01:30,568
+I approve.
+
+25
+00:01:31,168 --> 00:01:34,132
+Responsiveness is measured, not assumed.
+
+26
+00:01:34,132 --> 00:01:39,762
+Playwright loads the pages at a 320 pixel viewport and checks for horizontal
+
+27
+00:01:39,762 --> 00:01:42,873
+overflow, twenty-four pixel touch targets,
+
+28
+00:01:42,873 --> 00:01:46,799
+and text contrast of at least four point five to one.
+
+29
+00:01:46,799 --> 00:01:50,059
+Axe and keyboard checks cover accessibility.
+
+30
+00:01:50,659 --> 00:01:52,376
+Here is a recorded run.
+
+31
+00:01:52,376 --> 00:01:57,155
+A synthetic shopper picks a paperback, reviews the server quote,
+
+32
+00:01:57,155 --> 00:02:01,187
+pays with simulated UPI, and sees the confirmed order.
+
+33
+00:02:23,787 --> 00:02:25,604
+Verification is recorded.
+
+34
+00:02:25,604 --> 00:02:29,967
+The Maven run passed five hundred eighty-nine backend tests.
+
+35
+00:02:29,967 --> 00:02:35,929
+The front end passes one hundred sixty unit tests, plus typecheck, lint and build.
+
+36
+00:02:35,929 --> 00:02:39,129
+The browser suite passed thirty-seven tests,
+
+37
+00:02:39,129 --> 00:02:42,401
+and five more were added for recommendations.
+
+38
+00:02:42,401 --> 00:02:46,472
+These are local runs, not proof of production readiness.
+
+39
+00:02:47,072 --> 00:02:51,729
+The code is public at github.com/rav17/ bookworm-bookstore.
+
+40
+00:02:51,729 --> 00:02:55,438
+I will mark the Capstone Project tile complete,
+
+41
+00:02:55,438 --> 00:03:00,094
+then submit this video with the repository link for review.
+

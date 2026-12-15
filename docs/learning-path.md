@@ -288,6 +288,30 @@ Steps". It uses JUnit 4 and PowerMock.
 | Coursera | [Software Architecture](https://www.coursera.org/learn/software-architecture) | University of Alberta | 4.5 (960) | Covers architectural styles, UML and architecture documentation. |
 | Coursera | [Technical Publication – Diagramming Standards](https://www.coursera.org/learn/technical-publication---diagramming-standards) | Starweaver | n/s | Uses draw.io as its main tool. Covers UML and BPMN, not C4. |
 
+**SOLID and design principles.** The Modulith module boundaries and the
+ArchUnit rules apply these ideas at package level: high cohesion, low coupling,
+and dependencies that point one way. Take one of these courses before or
+alongside Phase 7. Ratings were read from the course pages when this section
+was added; prices were not checked.
+
+| Platform | Course | Instructor / provider | Rating (count) | Stated version and notes |
+|---|---|---|---|---|
+| Udemy | [Software Architectures (SOLID) & Design Patterns in Java](https://www.classcentral.com/course/udemy-basics-of-software-architecture-design-in-java-66849) | Holczer Balazs | 4.7 (3,849) | **Primary pick.** Five SOLID principles, dependency injection, the creational, behavioral and structural patterns, then API design (REST) and monolith versus microservice architecture. Java; no Spring Boot version stated. |
+| Udemy | [Java Design Patterns & SOLID Design Principles](https://www.classcentral.com/course/udemy-design-patterns-in-java-concepts-hands-on-projects-25272) | Coffee Powered Crew | 4.6 (7,368) | Starts with SOLID, refactoring existing code, then 26 patterns. Each pattern has a real-world example from the JDK or Spring. Uses Eclipse. |
+| Udemy | [SOLID Principles: Introducing Software Architecture & Design](https://www.classcentral.com/course/udemy-solid-design-33146) | Sujith George | 4.4 (25,268) | SOLID only, one section per principle, with before-and-after redesign sessions. The shortest route if you only need the principles. |
+| Udemy | [Design Patterns in Java](https://www.classcentral.com/course/udemy-design-patterns-java-26540) | Dmitri Nesteruk | 4.5 (9,875) | SOLID section plus all Gang of Four patterns, with modern Java and dependency injection. Live coding in IntelliJ, no UML. |
+| Udemy | [Java Clean Code, SOLID and TDD – The complete course](https://www.classcentral.com/course/udemy-java-clean-code-solid-and-tdd-the-complete--69425) | Kiril Anastasov | 4.0 (49) | Clean-code basics (names, methods, classes, comments), SOLID, and TDD. Few ratings. |
+| Coursera | [Object-Oriented Design](https://www.coursera.org/learn/object-oriented-design) | University of Alberta (Kenny Wong) | 4.7 (2,438) | Coupling and cohesion, separation of concerns, information hiding, UML. Does not name the SOLID principles in its syllabus. The capstone uses Android Studio. |
+| Coursera | [Design Patterns](https://www.coursera.org/learn/design-patterns) | University of Alberta | 4.7 (1,385) | Design patterns and code smells; assignments are in Java. Part of the [Software Design and Architecture specialization](https://www.coursera.org/specializations/software-design-architecture). |
+
+**Suggested order:** take the primary pick (Holczer Balazs). If you want
+principles only, take the Sujith George course instead. Add Coursera's
+Object-Oriented Design if you want the UML and coupling and cohesion theory
+that the Modulith boundaries rely on.
+
+**Not found:** neither platform had a course that teaches SOLID in Spring Boot
+or in React and TypeScript. Apply the Java courses to this codebase yourself.
+
 **ArchUnit:** neither platform has an ArchUnit course; use the user guide.
 
 **Free official docs:**
