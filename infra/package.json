@@ -1,0 +1,8 @@
+{
+  "name": "bookworm-infra",
+  "private": true,
+  "description": "Pins the CDK CLI. The CLI must be at least as new as aws-cdk-lib (see requirements.txt).",
+  "devDependencies": {
+    "aws-cdk": "2.1151.0"
+  }
+}

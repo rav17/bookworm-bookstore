@@ -8,6 +8,12 @@ This document extends the accepted [AWS deployment proposal](./index.md). It doe
 
 It covers the Spring Boot backend, PostgreSQL, and the React storefront (the accepted proposal excluded the storefront). No AWS resources, infrastructure code, application code, or deployment are authorized by this document. Under constitution Principle I, every application change in [Application prerequisites](#application-prerequisites) needs its own specification first.
 
+The sequenced delivery plan is in the [deployment plan](./deployment-plan.md). Facts checked read-only against AWS on 2026-12-15:
+
+- PostgreSQL 18.1 to 18.7 are available in `ap-south-1`. This resolves the open item on engine availability for RDS in Mumbai.
+- `ap-south-2` is not opted in for the account. Disaster recovery there needs the Region enabled first.
+- `MockPaymentGateway` (lines 30 to 130 read) is fully in-memory and token-driven, so it is non-production only.
+
 ## Recorded decisions
 
 | Topic | Decision (from the user) | Effect on this design |
@@ -26,7 +32,7 @@ It covers the Spring Boot backend, PostgreSQL, and the React storefront (the acc
 | The API requires same-origin unsafe requests. The session cookie is `SameSite=Lax`, `Secure`, with CSRF (`csrf.spa()`). | `application.yml`, `SecurityConfig`, comment in `frontend/vite.config.ts` | The SPA and API must share one origin. |
 | Authentication and coupon rate limiters are per-process Caffeine caches. | `AuthenticationRateLimitConfiguration`, `CouponAttemptRateLimiter` | The effective limit grows with task count. Add edge rate limiting. |
 | Three scheduled jobs run in every instance and claim rows with `FOR UPDATE SKIP LOCKED`. Each has an `enabled` flag. | `OrderExpiryJob`, `PaymentReconciliationJob`, `PaymentOrderRefundJob` | Safe with several tasks. A separate worker service is possible later. |
-| `MockPaymentGateway` keeps payment and refund state in per-instance `ConcurrentHashMap`s. | `MockPaymentGateway.java` (first 40 lines read) | Correct only on one instance, and not a real payment. Production needs a real gateway adapter. |
+| `MockPaymentGateway` keeps payment and refund state in per-instance `ConcurrentHashMap`s. | `MockPaymentGateway.java` (lines 30 to 130 read; fully in-memory) | Correct only on one instance, and not a real payment. Production needs a real gateway adapter. |
 | `/api/v1/health` returns 503 when the database is unreachable (2 s cache). | `docs/runbook.md` section 4 | Unsuitable as the ALB/ECS health check. A database failover could trigger replacement of every task. |
 | Flyway runs at startup. Separate migration credentials are optional. | `application.yml`, runbook | Prefer a separate migration step with its own role. |
 | Configuration comes from `BOOKWORM_DB_*` environment variables. Logs are ECS-format JSON on stdout. | `application.yml` | Maps directly to ECS secret injection and CloudWatch Logs. |
@@ -118,7 +124,7 @@ CloudFront assigns a domain such as `d111111abcdef8.cloudfront.net` and serves H
 - Tasks span at least two AZs (three proposed). Target-tracking auto scaling on `ALBRequestCountPerTarget` and CPU.
 - RDS Multi-AZ instance. AWS documents typical failover of 60 to 120 seconds. The application must tolerate this with connection retry. Add RDS Proxy only if connection counts or failover behaviour require it.
 - Automated backups with point-in-time recovery, deletion protection, final snapshot. Restore tests on a schedule.
-- Disaster recovery: replicate automated backups to `ap-south-2` with a KMS key there. Whether `ap-south-1` can replicate to `ap-south-2` is **not verified**. Check with `aws rds describe-source-regions --region ap-south-1`. If it is not paired, use scheduled snapshot copies instead.
+- Disaster recovery: replicate automated backups to `ap-south-2` with a KMS key there. Whether `ap-south-1` can replicate to `ap-south-2` is **not verified**. Check with `aws rds describe-source-regions` in the destination Region, after enabling it. The reverse direction (Hyderabad to Mumbai) is listed. If it is not paired, use scheduled snapshot copies instead.
 - Multi-AZ DB clusters do not support cross-Region automated backups, which favours the Multi-AZ instance mode unless Aurora is chosen.
 - Migrations use expand/contract, because old and new task versions overlap during a rolling deployment.
 - Graceful shutdown: `server.shutdown=graceful`, with ECS `stopTimeout` and the ALB deregistration delay aligned.
@@ -221,9 +227,9 @@ Each item needs a specification before implementation. None has been started.
 - Counsel confirmation of DPDP obligations, the log-retention period, and whether the store processes children's data.
 - Expected traffic and monthly budget.
 - Whether `ap-south-1` can replicate automated RDS backups to `ap-south-2`.
-- Availability of the PostgreSQL 18.x engine for Multi-AZ instances in Mumbai.
+- Multi-AZ instance mode for PostgreSQL 18.x in Mumbai: engine versions 18.1 to 18.7 exist there. Confirm Multi-AZ at provisioning.
 - AWS account structure and who owns incident response and breach notification.
-- How `MockPaymentGateway` behaves beyond the first 40 lines reviewed.
+- Enabling `ap-south-2` (currently not opted in) if DR goes to Hyderabad.
 
 ## References
 

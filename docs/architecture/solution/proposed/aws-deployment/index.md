@@ -57,6 +57,21 @@ results, and open decisions, the user accepted it as the proposed view. This
 acceptance does not authorize AWS resources, infrastructure code, deployment,
 or commits.
 
+## Pending revision (draft, not accepted)
+
+Two draft documents extend this accepted proposal and await user review. They
+do not change the accepted views or the sections below.
+
+- [Well-Architected revision](./well-architected-proposal.md): adds the React
+  storefront (S3 + CloudFront), `ap-south-1` with a disaster-recovery option,
+  required WAF, a private ALB behind a CloudFront VPC origin, and data-protection
+  controls, mapped to the six AWS Well-Architected pillars.
+- [Deployment plan](./deployment-plan.md): phases 0 to 7 with exit criteria,
+  verification, rollback, and risks.
+
+Where the drafts and this page differ (for example, the storefront scope above),
+this page remains the accepted record until the user accepts the drafts.
+
 ## View register
 
 | View | Stage | Artifact | Status |

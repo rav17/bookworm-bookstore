@@ -1,0 +1,7 @@
+{
+  "app": "python app.py",
+  "versionReporting": false,
+  "context": {
+    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+  }
+}
